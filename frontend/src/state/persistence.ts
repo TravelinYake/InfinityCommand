@@ -60,6 +60,8 @@ export interface SavedGame {
     lossOfLieutenant?: boolean;
     /** Troopers made Irregular by Loss of Lieutenant this turn (a Command Token makes one Regular again). */
     lolIrregular?: string[];
+    /** The Chain of Command trooper chosen to take over if the Lieutenant is down (when there's more than one). */
+    successorId?: string;
 }
 
 /** Reads the saved state; null if there is none or it can't be read (e.g. from an older version). */

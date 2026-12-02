@@ -7,8 +7,8 @@ const hasSkill = (unit: Unit, name: string) =>
 /** The list's Lieutenant (the model picked as Lieutenant, not one that comes with it). */
 export const lieutenantOf = (units: Unit[]) => units.find(u => u.isLieutenant && !u.included);
 
-/** The Lieutenant is out of action: Unconscious (either level), Dead, or not on the board (e.g. Hidden Deployment). */
-export const lieutenantDown = (lt: Unit) => !!(lt.unconscious || lt.unconscious2 || lt.killed || lt.offBoard);
+/** The Lieutenant is out of action: Unconscious (either level), Dead, Isolated, or not on the board (e.g. Hidden Deployment). */
+export const lieutenantDown = (lt: Unit) => !!(lt.unconscious || lt.unconscious2 || lt.killed || lt.offBoard || lt.isolated);
 
 /** The Lieutenant has Inspiring Leadership and isn't down: every Irregular trooper in the list counts as Regular. */
 export function hasInspiringLeadership(units: Unit[]): boolean {
@@ -27,19 +27,25 @@ export const regularOrders = (unit: Unit) =>
 export const lossOfLieutenantIrregulars = (units: Unit[]) =>
     units.filter(u => !isDown(u) && regularOrders(u) > 0 && !hasWarhorse(u)).map(u => u.id);
 
-/** A trooper other than the Lieutenant with Chain of Command who is still in action, able to take over. */
-export const activeChainOfCommand = (units: Unit[]) =>
-    units.find(u => !u.isLieutenant && hasSkill(u, "Chain of Command") && !isDown(u));
+/** Troopers other than the Lieutenant with Chain of Command who are still in action (not down or Isolated), able to take over. */
+export const chainOfCommandCandidates = (units: Unit[]) =>
+    units.filter(u => !u.isLieutenant && hasSkill(u, "Chain of Command") && !isDown(u) && !u.isolated);
+
+/** The Chain of Command trooper who would take over: the one chosen, if it can, else the first. */
+export const activeChainOfCommand = (units: Unit[], preferredId?: string) => {
+    const all = chainOfCommandCandidates(units);
+    return all.find(u => u.id === preferredId) ?? all[0];
+};
 
 /**
  * At the start of a turn: if the Lieutenant is down and a Chain of Command trooper is in action, that
  * trooper becomes the Lieutenant (and the army is not in Loss of Lieutenant). Returns the same array
  * when nothing changes.
  */
-export function promoteChainOfCommand(units: Unit[]): Unit[] {
+export function promoteChainOfCommand(units: Unit[], preferredId?: string): Unit[] {
     const lt = lieutenantOf(units);
     if (!lt || !lieutenantDown(lt)) return units;
-    const next = activeChainOfCommand(units);
+    const next = activeChainOfCommand(units, preferredId);
     if (!next) return units;
     return units.map(u => {
         if (u.id === lt.id) return { ...u, isLieutenant: false, promoted: false, ...(!lt.promoted && { wasLieutenant: true }) };

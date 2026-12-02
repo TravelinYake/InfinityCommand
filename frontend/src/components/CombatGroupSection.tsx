@@ -37,7 +37,7 @@ export interface GroupPlay {
     /** Burn one of a model's own tokens (Impetuous) without activating it. */
     onBurn: (unitId: string, source: OrderSource) => void;
     onStateChange: (unitId: string, state: TrooperState, on: boolean) => void;
-    /** In Loss of Lieutenant: which troopers can be made Regular again, and doing it (costs a Command Token). */
+    /** Which troopers have Irregular orders that can be made Regular, and doing it (costs a Command Token). */
     lol?: { canRevert: (unitId: string) => boolean; tokensLeft: number; onRevert: (unitId: string) => void };
     /** Set in the reactive turn: AROs per trooper, and declaring or taking them back. */
     reactive?: {
@@ -131,7 +131,7 @@ export function CombatGroupSection(props: Props) {
                 disabled: play.lol.tokensLeft < 1,
                 title: play.lol.tokensLeft < 1
                     ? "No Command Tokens left"
-                    : `Spend a Command Token: ${unit.name}'s order goes back into the pool as a Regular order this turn`,
+                    : `Spend a Command Token: ${unit.name}'s Irregular order goes into the pool as a Regular order this turn`,
                 onRevert: () => play.lol!.onRevert(unit.id),
             } : undefined,
             onStateChange: (state, on) => play.onStateChange(unit.id, state, on),
@@ -237,6 +237,19 @@ export function CombatGroupSection(props: Props) {
                             <OrderTokens label="Lieutenant orders" kind="lieutenant" count={play.lieutenantOrders.count} />
                         </span>
                     )}
+                    {/* Troopers' own orders in this group, added up: what the group can still do besides the pool. */}
+                    {(["TACTICAL", "IRREGULAR", "IMPETUOUS"] as const).map(t => {
+                        const count = units.reduce<TokenCount>((sum, u) => {
+                            const own = play.current.personal[u.id]?.[t];
+                            return own ? { total: sum.total + own.total, spent: sum.spent + own.spent } : sum;
+                        }, { total: 0, spent: 0 });
+                        if (count.total === 0) return null;
+                        return (
+                            <span key={t} title={`${ORDER_LABEL[t]} orders of the troopers in this group (each trooper spends its own)`}>
+                                <OrderTokens label={`${ORDER_LABEL[t]} orders`} kind={t.toLowerCase()} count={count} />
+                            </span>
+                        );
+                    })}
                 </div>
             )}
             </div>

@@ -85,6 +85,10 @@
 .order-token--irregular { --token: #facc15; }  /* yellow */
 
 .group-pool {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
     font-size: 13px;
     margin: 0 0 8px;
     color: #cbd5e1;
@@ -938,4 +942,10 @@ body {
     border-color: #15803d;
     background: rgba(21, 128, 61, 0.2);
     color: #86efac;
+}
+
+.lol-marker__select {
+    font-size: 13px;
+    font-weight: 600;
+    max-width: 14em;
 }

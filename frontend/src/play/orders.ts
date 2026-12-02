@@ -1,5 +1,5 @@
 import type { Unit } from "../types/Army";
-import { hasInspiringLeadership, hasWarhorse, regularOrders } from "./lieutenant";
+import { hasInspiringLeadership, hasWarhorse } from "./lieutenant";
 import type { Fireteam } from "../fireteams/fireteamRules";
 import { isDown } from "./states";
 
@@ -93,11 +93,10 @@ export function generateOrders(units: Unit[], opts: { lossOfLieutenant?: boolean
 }
 
 /**
- * Spend a Command Token to make a trooper Regular again during Loss of Lieutenant: its Regular
- * order(s), turned Irregular at the start of the turn, go back into its combat group's pool.
+ * Spend a Command Token to make a trooper's `n` unspent Irregular order(s) Regular for this turn:
+ * they go into its combat group's pool (an Irregular trooper, or one made Irregular by Loss of Lieutenant).
  */
-export function revertToRegular(orders: TurnOrders, unit: Unit): TurnOrders {
-    const n = regularOrders(unit);
+export function convertToRegular(orders: TurnOrders, unit: Unit, n: number): TurnOrders {
     const own = orders.personal[unit.id]?.IRREGULAR;
     if (!n || !own) return orders;
     const personal = { ...orders.personal, [unit.id]: { ...orders.personal[unit.id], IRREGULAR: { ...own, total: own.total - n } } };

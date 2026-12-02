@@ -17,15 +17,18 @@ interface Props {
     lossOfLieutenant?: boolean;
     /** The Lieutenant is down with no Chain of Command to take over: Loss of Lieutenant next turn. */
     lossOfLieutenantNext?: boolean;
-    /** The Lieutenant is down but this Chain of Command trooper will take over at the start of next turn. */
-    successor?: string;
+    /** The Lieutenant is down: the Chain of Command troopers who could take over at the start of next turn. */
+    successors?: { id: string; name: string }[];
+    /** The one that will (chosen, or the first). */
+    successorId?: string;
+    onSuccessorChange?: (id: string) => void;
     /** Undo the last order (active) or ARO (reactive) of this turn; undefined when there's none. */
     onUndoLast?: () => void;
     onEndGame: () => void;
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, lossOfLieutenant, lossOfLieutenantNext, successor }: Props) {
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -67,9 +70,22 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
                     LT down: Loss of Lieutenant next turn
                 </span>
             )}
-            {!lossOfLieutenantNext && successor && (
+            {!lossOfLieutenantNext && successors.length > 0 && (
                 <span className="lol-marker lol-marker--ok" title="Your Lieutenant is down. At the start of next turn this Chain of Command trooper becomes the Lieutenant, so there's no Loss of Lieutenant.">
-                    LT down: {successor} takes over next turn
+                    LT down:{" "}
+                    {successors.length > 1 && onSuccessorChange ? (
+                        <select
+                            className="lol-marker__select"
+                            value={successorId ?? successors[0].id}
+                            onChange={e => onSuccessorChange(e.target.value)}
+                            aria-label="Chain of Command trooper who takes over"
+                        >
+                            {successors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        </select>
+                    ) : (
+                        successors.find(s => s.id === successorId)?.name ?? successors[0].name
+                    )}{" "}
+                    takes over next turn
                 </span>
             )}
 
