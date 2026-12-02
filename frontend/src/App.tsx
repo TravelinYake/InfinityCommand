@@ -407,13 +407,45 @@ function App() {
             .find(e => e.turn === game.turn && (e.tokenOwnerId ?? e.unitId) === unitId && e.source === source);
         if (latest) undoEntry(latest);
     };
-    /** The Undo last button: this turn's latest order (active) or ARO (reactive), if there is one. */
-    const lastThisTurn = game && (game.phase === "reactive"
-        ? [...game.aros].reverse().find(a => a.turn === game.turn)
-        : [...game.log].reverse().find(e => e.turn === game.turn));
-    const undoLast = !game || !lastThisTurn ? undefined
-        : game.phase === "reactive" ? () => undoAroEntry(lastThisTurn.id)
-        : () => undoEntry(lastThisTurn as OrderLogEntry);
+    /**
+     * Undo last action: every change during a game (orders, AROs, states, score, Command Tokens,
+     * fireteams, a new turn...) is remembered as a snapshot of the game, the list and the fireteams,
+     * and the button puts the one before the latest change back. Kept for this session (not after a reload).
+     */
+    const undoStack = useRef<{ game: GameState; army: Army | null; fireteams: NumberedFireteam[] }[]>([]);
+    const lastSnapshot = useRef<{ game: GameState | null; army: Army | null; fireteams: NumberedFireteam[] } | null>(null);
+    const undoing = useRef(false);
+    const [undoDepth, setUndoDepth] = useState(0);
+    useEffect(() => {
+        const prev = lastSnapshot.current;
+        lastSnapshot.current = { game, army, fireteams };
+        if (undoing.current) {
+            undoing.current = false;
+            return;
+        }
+        if (!restored || !game) {
+            // No game (or it just ended): nothing to undo.
+            if (undoStack.current.length) {
+                undoStack.current = [];
+                setUndoDepth(0);
+            }
+            return;
+        }
+        if (prev?.game) {
+            undoStack.current = [...undoStack.current.slice(-99), { game: prev.game, army: prev.army, fireteams: prev.fireteams }];
+            setUndoDepth(undoStack.current.length);
+        }
+    }, [game, army, fireteams, restored]);
+    const undoLastAction = () => {
+        const snap = undoStack.current.pop();
+        if (!snap) return;
+        undoing.current = true;
+        setGame(snap.game);
+        setArmy(snap.army);
+        setFireteams(snap.fireteams);
+        setUndoDepth(undoStack.current.length);
+    };
+    const undoLast = undoDepth > 0 ? undoLastAction : undefined;
     const undoOrder = (entryId: number) => {
         const entry = game?.log.find(e => e.id === entryId);
         if (entry) undoEntry(entry);

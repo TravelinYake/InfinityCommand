@@ -24,7 +24,7 @@ interface Props {
     /** The one that will (chosen, or the first). */
     successorId?: string;
     onSuccessorChange?: (id: string) => void;
-    /** Undo the last order (active) or ARO (reactive) of this turn; undefined when there's none. */
+    /** Undo the last action in the game; undefined when there's none. */
     onUndoLast?: () => void;
     onEndGame: () => void;
 }
@@ -139,9 +139,9 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
                     type="button"
                     onClick={onUndoLast}
                     disabled={!onUndoLast}
-                    title={phase === "reactive" ? "Undo the last ARO declared this turn" : "Undo the last order given this turn"}
+                    title="Undo the last thing done in the game: an order, ARO, state, score, Command Token, fireteam change or new turn"
                 >
-                    {phase === "reactive" ? "Undo last ARO" : "Undo last order"}
+                    Undo last action
                 </button>
                 <button type="button" onClick={onEndGame}>End game</button>
             </span>
