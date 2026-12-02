@@ -17,7 +17,8 @@
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
-  color-scheme: light dark;
+  /* The app is always dark: "only" stops phone browsers (e.g. Samsung Internet, Chrome auto-dark) recolouring it and its images. */
+  color-scheme: only dark;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -30,7 +31,8 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
+/* Always the dark colours, whatever the phone is set to. */
+@media all {
   :root {
     --text: #9ca3af;
     --text-h: #f3f4f6;

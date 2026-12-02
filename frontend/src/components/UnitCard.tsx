@@ -257,8 +257,8 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                                 className="unit-card__logo"
                                 src={unit.logo}
                                 alt=""
-                                width={28}
-                                height={28}
+                                width={14}
+                                height={14}
                                 loading="lazy"
                                 onError={e => { e.currentTarget.style.display = "none"; }}
                             />
