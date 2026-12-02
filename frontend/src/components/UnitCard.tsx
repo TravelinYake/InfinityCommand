@@ -244,6 +244,9 @@ function StatLine({ stats, bonus }: { stats: NonNullable<Unit["stats"]>; bonus?:
 
 /** States that hide or disguise a trooper: its card gets a matching pattern during a game (see UnitCard.css). */
 const DECEPTION_STATES = ["camouflaged", "holoecho", "holomask", "impersonation", "decoy"] as const;
+const DECEPTION_LABEL: Record<(typeof DECEPTION_STATES)[number], string> = {
+    camouflaged: "Camouflaged", holoecho: "Holoecho", holomask: "Holomask", impersonation: "Impersonation", decoy: "Decoy",
+};
 
 export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; play?: PlayControls; attach?: AttachControls; fireteamLevel?: number }) {
     const bonus = fireteamLevel ? fireteamBonus(fireteamLevel) : undefined;
@@ -270,6 +273,9 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                         {unit.stats?.type && ` - ${unit.stats.type}`}
                         {unit.isLieutenant && <span className="unit-card__badge">LT</span>}
                         {play?.isLeader && <span className="unit-card__badge unit-card__badge--leader">Leader</span>}
+                        {play && DECEPTION_STATES.filter(k => unit[k]).map(k => (
+                            <span key={k} className={`state-label state-label--${k}`}>{DECEPTION_LABEL[k]}</span>
+                        ))}
                     </span>
                     <span className="unit-card__cost">
                         {unit.points} pts{unit.swc > 0 && ` · ${unit.swc} SWC`}

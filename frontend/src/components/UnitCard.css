@@ -247,43 +247,50 @@
     position: relative;
     top: -4px;
 }
-
 /*
- * Cards for troopers in a deception state get a pattern to match it. Each pattern sits over the card's
- * usual colour; several states at once layer their patterns (camouflage on top).
+ * Cards for troopers in a deception state get a bold pattern and border to match it, plus a label
+ * by the name. Several states at once layer their patterns (camouflage on top).
  */
 
 /* Camouflaged: woodland camouflage blotches. */
 .unit-card--camouflaged {
-    background-color: #1a2a1c;
+    background-color: #24331f;
     background-image:
-        radial-gradient(ellipse 38px 22px at 12% 30%, rgba(58, 74, 40, 0.85) 60%, transparent 62%),
-        radial-gradient(ellipse 30px 18px at 38% 72%, rgba(84, 66, 38, 0.8) 60%, transparent 62%),
-        radial-gradient(ellipse 44px 20px at 66% 22%, rgba(30, 44, 26, 0.9) 60%, transparent 62%),
-        radial-gradient(ellipse 26px 16px at 86% 64%, rgba(70, 86, 46, 0.8) 60%, transparent 62%),
-        radial-gradient(ellipse 34px 14px at 52% 46%, rgba(46, 58, 32, 0.75) 60%, transparent 62%),
-        radial-gradient(ellipse 22px 30px at 94% 18%, rgba(84, 66, 38, 0.7) 60%, transparent 62%);
-    background-size: 220px 120px;
-    border-color: #4d6b3a;
+        radial-gradient(ellipse 40px 24px at 10% 28%, #4f6630 60%, transparent 62%),
+        radial-gradient(ellipse 32px 20px at 36% 74%, #6b5230 60%, transparent 62%),
+        radial-gradient(ellipse 46px 22px at 64% 20%, #172214 60%, transparent 62%),
+        radial-gradient(ellipse 28px 18px at 86% 66%, #5f7a3a 60%, transparent 62%),
+        radial-gradient(ellipse 36px 16px at 50% 46%, #33452a 60%, transparent 62%),
+        radial-gradient(ellipse 24px 32px at 94% 16%, #6b5230 60%, transparent 62%),
+        radial-gradient(ellipse 30px 14px at 22% 92%, #172214 60%, transparent 62%);
+    background-size: 200px 110px;
+    border: 2px solid #84a35a;
 }
 
-/* Holoecho: holographic copies, shown as offset cyan scan lines. */
+/* The card's text sits on a dark panel so it stays readable on the camouflage. */
+.unit-card--camouflaged .unit-card__main {
+    background: rgba(12, 20, 10, 0.62);
+    border-radius: 4px;
+    padding: 2px 4px;
+}
+
+/* Holoecho: holographic copies, shown as cyan scan lines and offset ghost outlines. */
 .unit-card--holoecho {
     background-image:
-        repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.10) 0 2px, transparent 2px 6px),
-        linear-gradient(90deg, rgba(34, 211, 238, 0.10), transparent 30%, transparent 70%, rgba(34, 211, 238, 0.10));
-    border-color: #22d3ee;
-    box-shadow: 3px 3px 0 -1px rgba(34, 211, 238, 0.35), 6px 6px 0 -2px rgba(34, 211, 238, 0.18);
+        repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.22) 0 2px, transparent 2px 5px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.28), transparent 35%, transparent 65%, rgba(34, 211, 238, 0.28));
+    border: 2px solid #22d3ee;
+    box-shadow: 5px 5px 0 -1px rgba(34, 211, 238, 0.55), 10px 10px 0 -2px rgba(34, 211, 238, 0.3);
 }
 
-/* Holomask: an iridescent holographic shimmer. */
+/* Holomask: a bright iridescent holographic shimmer. */
 .unit-card--holomask {
     background-image: linear-gradient(115deg,
-        rgba(244, 114, 182, 0.14), rgba(167, 139, 250, 0.14) 25%, rgba(34, 211, 238, 0.14) 50%,
-        rgba(74, 222, 128, 0.12) 75%, rgba(250, 204, 21, 0.12));
+        rgba(244, 114, 182, 0.38), rgba(167, 139, 250, 0.38) 25%, rgba(34, 211, 238, 0.38) 50%,
+        rgba(74, 222, 128, 0.32) 75%, rgba(250, 204, 21, 0.32));
     background-size: 300% 100%;
-    border-color: #a78bfa;
-    animation: holomask-shimmer 6s ease-in-out infinite alternate;
+    border: 2px solid #c4b5fd;
+    animation: holomask-shimmer 5s ease-in-out infinite alternate;
 }
 
 @keyframes holomask-shimmer {
@@ -291,21 +298,40 @@
     to { background-position: 100% 0; }
 }
 
-/* Impersonation: a disguise, shown as a fine dot screen in muted purple. */
+/* Impersonation: a disguise, shown as a purple dot screen. */
 .unit-card--impersonation {
-    background-image: radial-gradient(rgba(192, 132, 252, 0.22) 1px, transparent 1.5px);
-    background-size: 6px 6px;
-    border-color: #a855f7;
-    border-style: dashed;
+    background-color: #241a33;
+    background-image: radial-gradient(rgba(192, 132, 252, 0.55) 1.2px, transparent 1.8px);
+    background-size: 7px 7px;
+    border: 2px dashed #c084fc;
 }
 
 /* Decoy: a dummy target, shown as amber hazard hatching. */
 .unit-card--decoy {
-    background-image: repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.12) 0 6px, transparent 6px 14px);
-    border-color: #fbbf24;
-    border-style: dashed;
+    background-image: repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.3) 0 7px, transparent 7px 16px);
+    border: 2px dashed #fbbf24;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .unit-card--holomask { animation: none; }
 }
+
+/* The state labels beside the name. */
+.state-label {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+    color: #0c1a14;
+}
+
+.state-label--camouflaged { background: #84a35a; }
+.state-label--holoecho { background: #22d3ee; }
+.state-label--holomask { background: linear-gradient(90deg, #f472b6, #a78bfa, #22d3ee); }
+.state-label--impersonation { background: #c084fc; }
+.state-label--decoy { background: #fbbf24; }
