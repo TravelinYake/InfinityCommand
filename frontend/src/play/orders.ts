@@ -67,7 +67,10 @@ export function generateOrders(units: Unit[]): TurnOrders {
         if (!givesOrders(unit)) continue;
         for (const order of unit.orders ?? []) {
             const type = order.type as OrderType;
-            if (type === "REGULAR") {
+            // A Lieutenant with Strategos L1/L2 puts its Lieutenant order into its combat group pool as a
+            // Regular order, but only while it gives orders at all (not unconscious or dead). An Isolated
+            // LT adds nothing to the pool, so it keeps its own Lieutenant order.
+            if (type === "REGULAR" || (type === "LIEUTENANT" && hasStrategos(unit) && !unit.isolated)) {
                 if (!unit.isolated) pool.total += order.total;
             } else if (PERSONAL_ORDER_TYPES.includes(type)) {
                 const mine = (result.personal[unit.id] ??= {});
@@ -121,6 +124,9 @@ export const TEAM_ORDER_SOURCES: OrderSource[] = ["POOL", "TACTICAL"];
 
 /** Orders that make a fireteam member act alone, taking it out of its fireteam. */
 export const BREAKS_FIRETEAM: OrderSource[] = ["LIEUTENANT", "IRREGULAR", "IMPETUOUS"];
+
+/** The trooper has Strategos L1 or L2. On the Lieutenant, its Lieutenant order becomes a Regular order in its combat group. */
+export const hasStrategos = (unit: Unit) => (unit.skills ?? []).some(s => /^Strategos L[12]\b/.test(s));
 
 /** Troopers with the NCO skill can take the Lieutenant's Lieutenant order as a Regular order, in any combat group. */
 export const isNco = (unit: Unit) => (unit.skills ?? []).some(s => s === "NCO" || s.startsWith("NCO "));

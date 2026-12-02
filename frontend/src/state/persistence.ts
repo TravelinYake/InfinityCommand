@@ -30,6 +30,8 @@ export interface SavedState {
     fireteams: (Fireteam & { number: number })[];
     /** G: Servants attached to a Doctor or Engineer: servant id → controller id. */
     attachments: Record<string, string>;
+    /** Models moved to another combat group during the game: unit id → group key. */
+    groupMoves?: Record<string, string>;
     game: SavedGame | null;
 }
 
@@ -71,6 +73,7 @@ export function loadSavedState(storage: Pick<Storage, "getItem"> = localStorage)
             trooperStates: s.trooperStates ?? {},
             fireteams: s.fireteams,
             attachments: s.attachments && typeof s.attachments === "object" ? s.attachments : {},
+            ...(s.groupMoves && typeof s.groupMoves === "object" && { groupMoves: s.groupMoves }),
             // Saves from before AROs existed have no phase or AROs: start them in the active turn.
             game: s.game && Array.isArray(s.game.log)
                 ? { ...s.game, phase: s.game.phase ?? "active", firstPhase: s.game.firstPhase ?? "active", aros: Array.isArray(s.game.aros) ? s.game.aros : [], score: s.game.score ?? { mine: 0, opponent: 0 }, events: Array.isArray(s.game.events) ? s.game.events : [] }

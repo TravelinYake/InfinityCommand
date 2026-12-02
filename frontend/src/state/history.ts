@@ -1,3 +1,4 @@
+import { groupLabel } from "../play/groupMoves";
 import type { Army } from "../types/Army";
 import { emptyMemberStats, emptyTally, orderStats, tallyKey } from "../play/orders";
 import type { OrderLogEntry, OrderTally } from "../play/orders";
@@ -23,6 +24,10 @@ export interface BattleModel {
     /** Fireteam orders it led. */
     led: number;
     aros: number;
+    /** Its combat group at the end ("1", "R1"), and orders alone or in a fireteam. Missing on older battles. */
+    group?: string;
+    alone?: number;
+    inFireteam?: number;
     /** It deployed off the board (Hidden Deployment, Parachutist, Combat Jump). Missing on older battles. */
     offBoard?: boolean;
     /** The turn it came onto the board, if it deployed off it and came on. */
@@ -65,6 +70,16 @@ export interface BattleRecord extends BattleDetails {
     setup?: GameSetup;
     /** The army code of the list played, to group battles by list. Missing on older battles. */
     listCode?: string;
+    /** Orders spent on each fireteam over the game (the order summary). Missing on older battles. */
+    fireteams?: BattleFireteam[];
+}
+
+export interface BattleFireteam {
+    label: string;
+    members: string[];
+    orders: number;
+    /** It was disbanded before the end of the game. */
+    disbanded?: boolean;
 }
 
 /** What a game had when it ended. */
@@ -77,6 +92,8 @@ export interface EndedGame {
     setup?: GameSetup;
     /** State changes etc., for when off-board troopers came on. */
     events?: GameEvent[];
+    /** The fireteams at the end of the game, with their names. */
+    fireteams?: { id: string; label: string; memberIds: string[] }[];
 }
 
 /** Sum up a game that has just ended. */
@@ -143,6 +160,9 @@ export function buildBattleRecord(army: Army, game: EndedGame, endedAt = new Dat
             orders: m.alone.total + m.inFireteam.total,
             led: m.led,
             aros: aroByUnit[u.id]?.total ?? 0,
+            group: groupLabel(u),
+            alone: m.alone.total,
+            inFireteam: m.inFireteam.total,
             aroBy: { ...(aroByUnit[u.id]?.byType ?? {}) },
             ...(u.killed && beforeDeath(u)),
             ...((u.offBoard || entered.has(u.id)) && { offBoard: true }),
@@ -169,6 +189,16 @@ export function buildBattleRecord(army: Army, game: EndedGame, endedAt = new Dat
         ...(game.score && { score: { ...game.score } }),
         ...(game.setup && { setup: game.setup }),
         ...(listCode && { listCode }),
+        fireteams: [...new Set([...(game.fireteams ?? []).map(f => f.id), ...Object.keys(stats.fireteams)])].map(id => {
+            const ft = game.fireteams?.find(f => f.id === id);
+            const nameOf = (uid: string) => army.units.find(u => u.id === uid)?.name ?? uid;
+            return {
+                label: ft?.label ?? "Disbanded fireteam",
+                members: (ft?.memberIds ?? []).map(nameOf),
+                orders: stats.fireteams[id]?.total ?? 0,
+                ...(!ft && { disbanded: true }),
+            };
+        }),
         ...(game.setup?.opponentFaction && { opponentFaction: game.setup.opponentFaction }),
         models,
     };

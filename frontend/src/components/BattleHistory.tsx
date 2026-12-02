@@ -211,19 +211,47 @@ export function BattleHistory({ battles, factionGroups, onUpdate, onDelete }: Pr
                             <p><strong>AROs:</strong> {b.aros.total} ({describeAros(b.aros)})</p>
                             <p><strong>Command Tokens left:</strong> {b.commandTokensLeft}</p>
 
+                            <h4>Order summary</h4>
+                            {b.fireteams && b.fireteams.length > 0 && (
+                                <table className="history__models">
+                                    <thead>
+                                        <tr><th>Fireteam</th><th>Members</th><th>Orders</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {b.fireteams.map((ft, i) => (
+                                            <tr key={i}>
+                                                <td>{ft.label}</td>
+                                                <td>{ft.disbanded ? "disbanded" : ft.members.join(", ")}</td>
+                                                <td>{ft.orders}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+
                             <table className="history__models">
                                 <thead>
-                                    <tr><th>Model</th><th>Pts</th><th>End</th><th>Orders</th><th>Led</th><th>AROs</th></tr>
+                                    <tr>
+                                        <th>Model</th><th>Group</th><th>Pts</th><th>End</th>
+                                        <th title="Orders that activated it on its own">Alone</th>
+                                        <th title="Fireteam orders that activated it">In fireteam</th>
+                                        <th>Orders</th>
+                                        <th title="Fireteam orders it led">Led</th>
+                                        <th>AROs</th>
+                                    </tr>
                                 </thead>
                                 <tbody>
                                     {b.models.map((m, i) => (
                                         <tr key={i} className={`history__fate--${m.fate}`}>
                                             <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
+                                            <td>{m.group ?? "–"}</td>
                                             <td>{m.points}</td>
                                             <td>{FATE_LABEL[m.fate]}</td>
+                                            <td>{m.alone ?? "–"}</td>
+                                            <td>{m.inFireteam ?? "–"}</td>
                                             <td>{m.orders}</td>
                                             <td>{m.led}</td>
-                                            <td>{m.aros}</td>
+                                            <td title={m.aroBy ? describeAros({ total: m.aros, byType: m.aroBy }) : undefined}>{m.aros}</td>
                                         </tr>
                                     ))}
                                 </tbody>

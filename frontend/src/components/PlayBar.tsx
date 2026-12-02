@@ -13,11 +13,13 @@ interface Props {
     onScoreChange: (score: Score) => void;
     opponentFaction?: string;
     onNextTurn: () => void;
+    /** Undo the last order (active) or ARO (reactive) of this turn; undefined when there's none. */
+    onUndoLast?: () => void;
     onEndGame: () => void;
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onEndGame }: Props) {
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -65,6 +67,7 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
             </span>
 
             <span className="score" title="Objective points">
+                <span className="score__heading">Score:</span>
                 {side("mine", "You")}
                 <span className="score__dash">–</span>
                 {side("opponent", "Opponent")}
@@ -80,6 +83,14 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
             <span className="play-bar__actions">
                 <button type="button" onClick={onNextTurn} title="Count orders again for a new turn">
                     Start next turn
+                </button>
+                <button
+                    type="button"
+                    onClick={onUndoLast}
+                    disabled={!onUndoLast}
+                    title={phase === "reactive" ? "Undo the last ARO declared this turn" : "Undo the last order given this turn"}
+                >
+                    {phase === "reactive" ? "Undo last ARO" : "Undo last order"}
                 </button>
                 <button type="button" onClick={onEndGame}>End game</button>
             </span>

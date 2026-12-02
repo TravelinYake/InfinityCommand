@@ -8,6 +8,7 @@ import { CombatGroupSection } from "./components/CombatGroupSection";
 import { resolveDrop } from "./fireteams/dropRules";
 import type { MoveTarget } from "./fireteams/dropRules";
 import { usePointerDrag } from "./dnd/usePointerDrag";
+import { fireteamLabel } from "./components/FireteamPanel";
 import type { NumberedFireteam } from "./components/FireteamPanel";
 import { checkArmyLimits, checkFireteam, fireteamName } from "./fireteams/fireteamRules";
 import type { Fireteam, FireteamCheck } from "./fireteams/fireteamRules";
@@ -32,7 +33,7 @@ import {
 } from "./play/orders";
 import type { OrderLogEntry, OrderSource } from "./play/orders";
 import { AroLog, OrderLog } from "./components/OrderLog";
-import { OrderSummary } from "./components/OrderSummary";
+import { applyGroupMoves, groupMovesOf, moveToGroup, revertGroupMoves } from "./play/groupMoves";
 import { applyTrooperStates, clearSavedState, loadSavedState, saveState, trooperStatesOf } from "./state/persistence";
 import type { SavedGame } from "./state/persistence";
 import { addAro, aroBlocked, aroStats, emptyAroTally, undoLatestAro } from "./play/aros";
@@ -180,11 +181,21 @@ function App() {
     const undoAroEntry = (id: number) => setGame(g => g && { ...g, aros: g.aros.filter(a => a.id !== id) });
     const endGame = () => {
         if (!window.confirm("End the game? It will be saved to Battle History, then orders, Command Tokens and trooper states are reset.")) return;
-        if (army && game) updateBattles([buildBattleRecord(army, game, new Date(), importedCode ?? undefined), ...battles]);
+        if (army && game) {
+            const ended = { ...game, fireteams: namedFireteams.map(ft => ({ id: ft.id, label: fireteamLabel(ft), memberIds: ft.memberIds })) };
+            updateBattles([buildBattleRecord(army, ended, new Date(), importedCode ?? undefined), ...battles]);
+        }
+        // Models moved to another combat group go back to their own one (and leave the fireteam they joined there).
+        const moved = new Set(army?.units.filter(u => u.homeGroup).map(u => u.id) ?? []);
+        if (moved.size) {
+            setFireteams(fts => fts
+                .map(ft => ({ ...ft, memberIds: ft.memberIds.filter(id => !moved.has(id)) }))
+                .filter(ft => ft.memberIds.length > 0));
+        }
         setGame(null);
         setArmy(a => a && {
             ...a,
-            units: a.units.map(u => ({ ...clearStates(u), ordersSpent: 0 })),
+            units: revertGroupMoves(a.units).map(u => ({ ...clearStates(u), ordersSpent: 0 })),
         });
     };
     /** Attach a G: Servant to a Doctor or Engineer (it leaves any fireteam), or detach it. */
@@ -317,6 +328,13 @@ function App() {
             .find(e => e.turn === game.turn && (e.tokenOwnerId ?? e.unitId) === unitId && e.source === source);
         if (latest) undoEntry(latest);
     };
+    /** The Undo last button: this turn's latest order (active) or ARO (reactive), if there is one. */
+    const lastThisTurn = game && (game.phase === "reactive"
+        ? [...game.aros].reverse().find(a => a.turn === game.turn)
+        : [...game.log].reverse().find(e => e.turn === game.turn));
+    const undoLast = !game || !lastThisTurn ? undefined
+        : game.phase === "reactive" ? () => undoAroEntry(lastThisTurn.id)
+        : () => undoEntry(lastThisTurn as OrderLogEntry);
     const undoOrder = (entryId: number) => {
         const entry = game?.log.find(e => e.id === entryId);
         if (entry) undoEntry(entry);
@@ -353,6 +371,11 @@ function App() {
      * or out of its fireteam. Fireteams left empty are removed.
      */
     const moveUnit = (unitId: string, target: MoveTarget) => {
+        // During a game a model can change combat group; models that come with it go too.
+        if (target.toGroup) {
+            const toGroup = target.toGroup;
+            setArmy(a => a && { ...a, units: moveToGroup(a.units, unitId, toGroup) });
+        }
         setFireteams(current => {
             const without = (ids: string[]) => current
                 .map(ft => ({ ...ft, memberIds: ft.memberIds.filter(id => !ids.includes(id)) }));
@@ -378,7 +401,7 @@ function App() {
 
     /** Dragging cards between fireteams (mouse, touch and pen). A card only moves within its combat group. */
     const { drag, startDrag } = usePointerDrag({
-        resolve: (unit, spot) => resolveDrop(unit.id, groupKey(unit), spot, fireteams),
+        resolve: (unit, spot) => resolveDrop(unit.id, groupKey(unit), spot, fireteams, !!game),
         onDrop: (unit, target) => moveUnit(unit.id, target),
     });
     const dragging = drag?.unit ?? null;
@@ -416,7 +439,7 @@ function App() {
         decodeList(code, metadata)
             .then(({ army, armyData }) => {
                 const ids = new Set(army.units.map(u => u.id));
-                setArmy({ ...army, units: applyTrooperStates(applyAttachments(army.units, saved.attachments), saved.trooperStates) });
+                setArmy({ ...army, units: applyGroupMoves(applyTrooperStates(applyAttachments(army.units, saved.attachments), saved.trooperStates), saved.groupMoves ?? {}) });
                 setArmyData(armyData);
                 setImportedCode(code);
                 // Drop any member the list no longer has, and fireteams left empty.
@@ -441,6 +464,7 @@ function App() {
             trooperStates: army ? trooperStatesOf(army.units) : {},
             fireteams,
             attachments: army ? attachmentsOf(army.units) : {},
+            groupMoves: army ? groupMovesOf(army.units) : {},
             game,
         });
     }, [restored, armyText, importedCode, army, fireteams, game]);
@@ -607,6 +631,7 @@ function App() {
                     opponentFaction={game.setup?.opponentFaction}
                     onScoreChange={setScore}
                     onNextTurn={nextTurn}
+                    onUndoLast={undoLast}
                     onEndGame={endGame}
                 />
             )}
@@ -617,9 +642,6 @@ function App() {
                     : <OrderLog turn={game.turn} log={game.log} events={game.events} units={army.units} fireteams={namedFireteams} onUndo={undoOrder} />
             )}
 
-            {game && army && turnStats && gameStats && (
-                <OrderSummary units={army.units} fireteams={namedFireteams} turnStats={turnStats} gameStats={gameStats} aroTurn={aroTurn} aroGame={aroGame} />
-            )}
 
             {armyLimitProblems.map(p => (
                 <p key={p} className="army-limits">{p}</p>
@@ -660,6 +682,7 @@ function App() {
                     checks={fireteamChecks}
                     dragging={dragging}
                     draggingGroupKey={dragging ? groupKey(dragging) : null}
+                    crossGroup={!!game}
                     hoverKey={drag?.hoverKey ?? null}
                     onPointerDragStart={startDrag}
                     onTypeChange={setFireteamType}

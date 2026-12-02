@@ -1,10 +1,14 @@
 import type { Fireteam } from "./fireteamRules";
 
 /** Where a dragged model goes: into a fireteam, into a new one (optionally with another model), or out of its fireteam. */
-export type MoveTarget =
+export type MoveTarget = (
     | { kind: "team"; id: string }
     | { kind: "new"; withUnitId?: string }
-    | { kind: "none" };
+    | { kind: "none" }
+) & {
+    /** Set when the model also moves to another combat group (during a game), e.g. "g2". */
+    toGroup?: string;
+};
 
 /**
  * A place on the page a card can be dropped, read from the element's data-drop-* attributes:
@@ -23,23 +27,26 @@ export const spotKey = (s: DropSpot) => `${s.kind}:${s.id ?? s.group}`;
 
 /**
  * What dropping `unitId` (from combat group `group`) on `spot` does, or null if it can't go there.
- * A model only moves within its own combat group.
+ * Before a game a model only moves within its own combat group; during one (`crossGroup`) it can
+ * also go to another group: into its fireteams, onto a model there, or among its other models.
  */
-export function resolveDrop(unitId: string, group: string, spot: DropSpot, fireteams: Fireteam[]): MoveTarget | null {
-    if (spot.group !== group) return null;
+export function resolveDrop(unitId: string, group: string, spot: DropSpot, fireteams: Fireteam[], crossGroup = false): MoveTarget | null {
+    const other = spot.group !== group;
+    if (other && !crossGroup) return null;
+    const to = other ? { toGroup: spot.group } : {};
     const ownTeam = fireteams.find(ft => ft.memberIds.includes(unitId));
     switch (spot.kind) {
         case "team":
-            return spot.id && spot.id !== ownTeam?.id ? { kind: "team", id: spot.id } : null;
+            return spot.id && spot.id !== ownTeam?.id ? { kind: "team", id: spot.id, ...to } : null;
         case "unit": {
             // Onto a model in no fireteam: the two start a new fireteam.
             if (!spot.id || spot.id === unitId || fireteams.some(ft => ft.memberIds.includes(spot.id!))) return null;
-            return { kind: "new", withUnitId: spot.id };
+            return { kind: "new", withUnitId: spot.id, ...to };
         }
         case "new":
-            return { kind: "new" };
+            return { kind: "new", ...to };
         case "free":
-            return ownTeam ? { kind: "none" } : null;
+            return other ? { kind: "none", ...to } : ownTeam ? { kind: "none" } : null;
     }
 }
 

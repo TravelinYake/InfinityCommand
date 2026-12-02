@@ -21,9 +21,32 @@ interface Options {
 
 /** A mouse drag starts after the pointer moves this far, so a plain click isn't a drag. */
 const MOUSE_THRESHOLD = 5;
-/** Within this distance of the top or bottom of the window, the page scrolls while dragging. */
-const EDGE = 60;
-const SCROLL_STEP = 14;
+/**
+ * Within this distance of the top (below the sticky bars) or bottom of the window, the page scrolls
+ * while dragging, faster the nearer the edge, up to MAX_STEP pixels a frame.
+ */
+const EDGE = 90;
+const MAX_STEP = 22;
+
+/** The bottom of the bars stuck to the top of the screen (the play bar, the current group's header). */
+function stuckBottom(): number {
+    let bottom = 0;
+    for (const el of document.querySelectorAll(".play-bar, .unit-group__head--sticky")) {
+        const r = el.getBoundingClientRect();
+        // Stuck: it starts where the previous bar ends (not further down the page).
+        if (r.top <= bottom + 2 && r.bottom > bottom && r.bottom < window.innerHeight / 2) bottom = r.bottom;
+    }
+    return bottom;
+}
+
+/** How far to scroll this frame for a pointer at y: negative is up. */
+function scrollStep(y: number): number {
+    const top = stuckBottom();
+    const up = top + EDGE - y;
+    const down = y - (window.innerHeight - EDGE);
+    const depth = up > 0 ? -Math.min(1, up / EDGE) : down > 0 ? Math.min(1, down / EDGE) : 0;
+    return Math.round(depth * MAX_STEP) || (depth < 0 ? -2 : depth > 0 ? 2 : 0);
+}
 
 /**
  * Drag cards with pointer events, so mouse, touch and pen all work.
@@ -121,7 +144,7 @@ export function usePointerDrag(options: Options) {
         const tick = () => {
             const d = dragRef.current;
             if (d) {
-                const step = d.y < EDGE ? -SCROLL_STEP : d.y > window.innerHeight - EDGE ? SCROLL_STEP : 0;
+                const step = scrollStep(d.y);
                 if (step) {
                     window.scrollBy(0, step);
                     moveTo(d.unit, d.x, d.y); // the page moved under the pointer

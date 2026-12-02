@@ -61,6 +61,8 @@ interface Props {
     /** The model being dragged anywhere on the page, or null. */
     dragging: Unit | null;
     draggingGroupKey: string | null;
+    /** During a game, models can be dragged here from other combat groups. */
+    crossGroup?: boolean;
     /** The drop spot under the pointer that would accept the dragged card (see spotKey). */
     hoverKey: string | null;
     /** Start dragging a card; `fromGrip` when pressed on its grip (touch and pen drag only from there). */
@@ -142,6 +144,7 @@ export function CombatGroupSection(props: Props) {
     };
     const casualties = !!props.casualties;
     const sameGroup = !casualties && !!dragging && draggingGroupKey === groupKey;
+    const fromOtherGroup = !casualties && !!dragging && !!props.crossGroup && draggingGroupKey !== groupKey;
     const draggingTeam = dragging ? fireteams.find(ft => ft.memberIds.includes(dragging.id)) : undefined;
     const teamOf = (unitId: string) => fireteams.find(ft => ft.memberIds.includes(unitId));
 
@@ -261,6 +264,9 @@ export function CombatGroupSection(props: Props) {
             >
                 {sameGroup && draggingTeam && (
                     <div className="free-zone-hint">Drop here to take it out of its fireteam</div>
+                )}
+                {fromOtherGroup && (
+                    <div className="free-zone-hint">Drop here to move it to {title}</div>
                 )}
                 {free.map(u => renderUnit(u, true))}
                 {orphans.map(u => <UnitCard key={u.id} unit={u} play={playControls(u)} attach={attachFor(u)} />)}

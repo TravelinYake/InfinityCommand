@@ -219,7 +219,7 @@ export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayContro
                 <div className="unit-card__header">
                     <span className="unit-card__name">
                         {unit.name}
-                        {unit.stats?.type && <span className="unit-card__type">{unit.stats.type}</span>}
+                        {unit.stats?.type && ` - ${unit.stats.type}`}
                         {unit.isLieutenant && <span className="unit-card__badge">LT</span>}
                         {play?.isLeader && <span className="unit-card__badge unit-card__badge--leader">Leader</span>}
                     </span>

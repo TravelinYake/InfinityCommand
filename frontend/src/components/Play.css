@@ -796,3 +796,8 @@ body {
     display: flex;
     gap: 6px;
 }
+
+.score__heading {
+    font-weight: 600;
+    margin-right: 2px;
+}
