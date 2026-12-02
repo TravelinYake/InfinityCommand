@@ -26,11 +26,13 @@ interface Props {
     onSuccessorChange?: (id: string) => void;
     /** Undo the last action in the game; undefined when there's none. */
     onUndoLast?: () => void;
+    /** Give the last order (or declare the last ARO) again; undefined when it can't be. */
+    repeat?: { label: string; run: () => void };
     onEndGame: () => void;
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, onCoordinated, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, repeat, onEndGame, onCoordinated, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -137,11 +139,19 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
                 </button>
                 <button
                     type="button"
+                    onClick={repeat?.run}
+                    disabled={!repeat}
+                    title={repeat ? `Repeat: ${repeat.label}` : phase === "reactive" ? "No ARO to repeat this turn" : "No order to repeat (none given this turn, or no order left for it)"}
+                >
+                    ↻ Repeat
+                </button>
+                <button
+                    type="button"
                     onClick={onUndoLast}
                     disabled={!onUndoLast}
                     title="Undo the last thing done in the game: an order, ARO, state, score, Command Token, fireteam change or new turn"
                 >
-                    Undo last action
+                    ↶ Undo
                 </button>
                 <button type="button" onClick={onEndGame}>End game</button>
             </span>

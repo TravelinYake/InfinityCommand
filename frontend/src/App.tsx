@@ -20,6 +20,7 @@ import { buildBattleRecord, loadHistory, saveHistory } from "./state/history";
 import type { BattleRecord } from "./state/history";
 import { BattleHistory } from "./components/BattleHistory";
 import { Analytics } from "./components/Analytics";
+import { GroupPager } from "./components/GroupPager";
 import { FactionLogos, FactionName } from "./components/FactionName";
 import { AppMenu } from "./components/AppMenu";
 import { GameSetupForm } from "./components/GameSetupForm";
@@ -30,7 +31,7 @@ import { addEvent } from "./play/events";
 import type { NewEvent } from "./play/events";
 import type { TrooperState } from "./play/states";
 import {
-    activatedMembers, canTakeOrder, emptyMemberStats, emptyTally, generateOrders, givesOrders, groupKey, hasToken, lastLeader, orderStats,
+    ORDER_LABEL, activatedMembers, canTakeOrder, emptyMemberStats, emptyTally, generateOrders, givesOrders, groupKey, hasToken, lastLeader, orderStats,
     leaveFireteam, lieutenantWithOrder, orderEffect, rejoinFireteam, withSpent, BURNABLE, burnEntry, convertToRegular,
 } from "./play/orders";
 import type { OrderLogEntry, OrderSource } from "./play/orders";
@@ -42,7 +43,7 @@ import { activeChainOfCommand, chainOfCommandCandidates, lieutenantDown, lieuten
 import { applyGroupMoves, groupMovesOf, moveToGroup, revertGroupMoves } from "./play/groupMoves";
 import { applyTrooperStates, clearSavedState, loadSavedState, saveState, trooperStatesOf } from "./state/persistence";
 import type { SavedGame } from "./state/persistence";
-import { addAro, aroBlocked, aroStats, emptyAroTally, undoLatestAro } from "./play/aros";
+import { ARO_LABEL, addAro, aroBlocked, aroStats, emptyAroTally, undoLatestAro } from "./play/aros";
 import type { AroType, Phase } from "./play/aros";
 
 /** Decode an army code against the game data: its faction file (and reinforcements) are loaded as needed. */
@@ -467,6 +468,41 @@ function App() {
         setUndoDepth(undoStack.current.length);
     };
     const undoLast = undoDepth > 0 ? undoLastAction : undefined;
+
+    /**
+     * Repeat: give the last order of this turn again (same trooper, same kind of order, same fireteam),
+     * or in the reactive turn declare the last ARO again, so there's no scrolling back to that card.
+     */
+    const repeatLast = ((): { label: string; run: () => void } | undefined => {
+        if (!game || !army) return undefined;
+        const nameOf = (id: string) => army.units.find(u => u.id === id)?.name ?? id;
+        if (game.phase === "reactive") {
+            const last = [...game.aros].reverse().find(a => a.turn === game.turn);
+            const unit = last && army.units.find(u => u.id === last.unitId);
+            if (!last || !unit || !givesOrders(unit) || aroBlocked(unit, last.type)) return undefined;
+            return { label: `${ARO_LABEL[last.type]} ARO → ${unit.name}`, run: () => declareAro(unit.id, last.type) };
+        }
+        const last = [...game.log].reverse().find(e => e.turn === game.turn && !e.burned);
+        const unit = last && army.units.find(u => u.id === last.unitId);
+        if (!last || !unit || !givesOrders(unit)) return undefined;
+        const current = withSpent(game.orders, game.log, game.turn);
+        if (last.coordinated) {
+            if (game.commandTokens < 1 || !hasToken(current, "POOL", unit.id, groupKey(unit))) return undefined;
+            return {
+                label: `Coordinated Order → ${last.activatedIds.map(nameOf).join(", ")}`,
+                run: () => declareCoordinated(last.activatedIds, unit.id),
+            };
+        }
+        if (!canTakeOrder(unit, last.source, last.tokenOwnerId)) return undefined;
+        if (!hasToken(current, last.source, last.tokenOwnerId ?? unit.id, groupKey(unit))) return undefined;
+        // The same fireteam, if it's still together.
+        const team = last.fireteamId && fireteams.some(ft => ft.id === last.fireteamId) ? last.fireteamId : undefined;
+        const kind = last.source === "POOL" ? "Regular order" : `${ORDER_LABEL[last.source]} order`;
+        return {
+            label: `${kind} → ${unit.name}`,
+            run: () => giveOrder(unit.id, last.source, { ...(team && { fireteamId: team }), ...(last.tokenOwnerId && { tokenOwnerId: last.tokenOwnerId }) }),
+        };
+    })();
     const undoOrder = (entryId: number) => {
         const entry = game?.log.find(e => e.id === entryId);
         if (entry) undoEntry(entry);
@@ -795,6 +831,7 @@ function App() {
                     successorId={activeChainOfCommand(army?.units ?? [], game.successorId)?.id}
                     onSuccessorChange={setSuccessor}
                     onUndoLast={undoLast}
+                    repeat={repeatLast}
                     onEndGame={endGame}
                 />
             )}
@@ -810,7 +847,15 @@ function App() {
                 <p key={p} className="army-limits">{p}</p>
             ))}
 
-            {army && listSections(army.units).map(group => (
+            {army && <GroupPager
+                dragPoint={drag ? { x: drag.x, y: drag.y } : null}
+                pages={listSections(army.units).map(group => {
+                    // Under each tab: Regular orders left in that group's pool during a game, else its points.
+                    const pool = currentOrders?.pools[group.key];
+                    const note = group.key === CASUALTIES ? `${group.units.length}`
+                        : game && pool ? `${pool.total - pool.spent}/${pool.total} orders`
+                        : `${group.points} pts`;
+                    return { key: group.key, title: group.title, note, content: (
                 <CombatGroupSection
                     key={group.key}
                     groupKey={group.key}
@@ -865,7 +910,9 @@ function App() {
                     onDisband={disbandFireteam}
                     onAttach={setServantController}
                 />
-            ))}
+                    ) };
+                })}
+            />}
             </>)}
         </div>
         </FactionLogos.Provider>

@@ -1108,3 +1108,95 @@ body {
     flex: none;
     object-fit: contain;
 }
+
+/* Combat groups as swipeable pages. */
+.group-pager__tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    margin: 8px 0 4px;
+    border-bottom: 1px solid #2a4234;
+    scrollbar-width: none;
+}
+
+.group-pager__tab {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+    color: #93ab9c;
+    font-size: 14px;
+    cursor: pointer;
+    margin-bottom: -1px;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.group-pager__tab--on {
+    border-color: #2a4234;
+    background: #0c1a14;
+    color: #e0ebe4;
+    font-weight: 600;
+}
+
+/* While dragging a card: the other groups' tabs, ready to open on hover. */
+.group-pager__tab--drop {
+    outline: 2px dashed #34d399;
+    outline-offset: -3px;
+}
+
+.group-pager__note {
+    font-size: 11px;
+    font-weight: 400;
+    color: #5c7a68;
+}
+
+.group-pager__tab--on .group-pager__note {
+    color: #6ee7b7;
+}
+
+.group-pager__hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.group-pager__arrow {
+    padding: 0 10px;
+    font-size: 18px;
+    line-height: 1.4;
+    background: transparent;
+    border: none;
+    color: #93ab9c;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.group-pager__arrow:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+.group-pager__dots {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.group-pager__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2a4234;
+}
+
+.group-pager__dot--on {
+    background: #10b981;
+}
