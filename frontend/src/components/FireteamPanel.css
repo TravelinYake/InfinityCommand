@@ -1,8 +1,8 @@
 .fireteam {
     margin-bottom: 8px;
     text-align: left;
-    border: 1px solid #334155;
-    border-left-width: 4px;
+    border: 2px solid #334155;
+    border-left-width: 5px;
     border-radius: 6px;
     padding: 6px 8px;
     background-color: #0f172a;
@@ -11,12 +11,13 @@
     line-height: 1.35;
 }
 
-.fireteam--valid {
-    border-left-color: #22c55e;
+/* Valid teams are outlined green, invalid ones red, all the way round (with a thicker left edge). */
+.fireteam.fireteam--valid {
+    border-color: #22c55e;
 }
 
-.fireteam--invalid {
-    border-left-color: #ef4444;
+.fireteam.fireteam--invalid {
+    border-color: #ef4444;
 }
 
 .fireteam__header {

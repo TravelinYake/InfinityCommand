@@ -200,7 +200,6 @@ function StatLine({ stats }: { stats: NonNullable<Unit["stats"]> }) {
     ];
     return (
         <div className="unit-stats" aria-label="Characteristics">
-            {stats.type && <span className="unit-stats__type">{stats.type}</span>}
             {cells.map(([k, v]) => (
                 <span key={k} className="unit-stats__cell">
                     <span className="unit-stats__key">{k}</span>
@@ -220,6 +219,7 @@ export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayContro
                 <div className="unit-card__header">
                     <span className="unit-card__name">
                         {unit.name}
+                        {unit.stats?.type && <span className="unit-card__type">{unit.stats.type}</span>}
                         {unit.isLieutenant && <span className="unit-card__badge">LT</span>}
                         {play?.isLeader && <span className="unit-card__badge unit-card__badge--leader">Leader</span>}
                     </span>
