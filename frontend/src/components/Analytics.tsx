@@ -9,6 +9,8 @@ import type { GroupRow, Summary } from "../state/analytics";
 import type { BattleRecord } from "../state/history";
 import "./Play.css";
 
+export type AnalyticsView = "overall" | "factions" | "lists";
+
 interface Props {
     battles: BattleRecord[];
 }
@@ -119,8 +121,128 @@ function GroupTable({ title, rows }: { title: string; rows: GroupRow[] }) {
     );
 }
 
-/** The Analytics tab: statistics across finished battles, by faction, list and model. */
-export function Analytics({ battles }: Props) {
+/** Per-model tables for a set of battles: usage, casualties, AROs and off-board arrivals. */
+function ModelSections({ battles }: { battles: BattleRecord[] }) {
+    const models = modelStats(battles);
+    const arrivals = models.filter(m => m.offBoard > 0);
+    return (
+        <>
+                <h3>By model</h3>
+                <table className="history__models analytics__table">
+                    <thead>
+                        <tr>
+                            <th>Model</th><th>Faction</th><th>Games</th><th title="Average number of this model per list it was in">Avg # per list</th><th title="Orders that activated each model, per game (average per model fielded)">Orders per model</th><th title="AROs declared by each model, per game (average per model fielded)">AROs per model</th><th title="Enemy troopers killed by each model, per game (average per model fielded)">Kills per model</th>
+                            <th>Fireteam leads</th><th title="Share of the models fielded that survived">Survived</th><th title="Share of the models fielded that died">Died</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {models.map(m => (
+                            <tr key={m.key}>
+                                <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
+                                <td>{m.faction}</td>
+                                <td>{m.games}</td>
+                                <td>{num(m.avgPerList)}</td>
+                                <td>{num(m.avgOrders)}</td>
+                                <td>{num(m.avgAros)}</td>
+                                <td>{num(m.avgKills)}</td>
+                                <td>{m.led}</td>
+                                <td>{per(m.survivedPct)}</td>
+                                <td>{per(m.deadPct)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                <h3>Casualties</h3>
+                {models.every(m => m.deaths === 0) ? <p>No models died in these battles.</p> : (
+                    <table className="history__models analytics__table">
+                        <thead>
+                            <tr>
+                                <th>Model</th><th>Games</th><th title="Models fielded over those games">Fielded</th><th>Deaths</th><th>Average turn died</th>
+                                <th title="Orders that activated it, before it died (average)">Activations before dying</th>
+                                <th title="AROs it declared before it died (average)">AROs before dying</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {models.filter(m => m.deaths > 0).sort((a, b) => b.deaths - a.deaths || a.name.localeCompare(b.name)).map(m => (
+                                <tr key={m.key}>
+                                    <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
+                                    <td>{m.games}</td>
+                                    <td>{m.copies}</td>
+                                    <td>{m.deaths}</td>
+                                    <td>{num(m.avgDeathTurn)}</td>
+                                    <td>{num(m.avgOrdersBeforeDeath)}</td>
+                                    <td>{num(m.avgArosBeforeDeath)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+
+                <h3>ARO breakdown</h3>
+                {models.every(m => m.aroTotal === 0) ? <p>No AROs recorded in these battles.</p> : (
+                    <table className="history__models analytics__table">
+                        <thead>
+                            <tr>
+                                <th>Model</th><th>Games</th><th>AROs</th><th title="Average per model fielded, per game">Per model</th>
+                                {ARO_TYPES.map(t => <th key={t}>{ARO_LABEL[t]}</th>)}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {models.filter(m => m.aroTotal > 0).sort((a, b) => b.aroTotal - a.aroTotal || a.name.localeCompare(b.name)).map(m => (
+                                <tr key={m.key}>
+                                    <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
+                                    <td>{m.games}</td>
+                                    <td>{m.aroTotal}</td>
+                                    <td>{num(m.aroTotal / m.copies)}</td>
+                                    {ARO_TYPES.map(t => (
+                                        <td key={t} title={m.aroBy[t] ? `${Math.round((m.aroBy[t]! / m.aroTotal) * 100)}% of its AROs` : undefined}>
+                                            {m.aroBy[t] ?? "–"}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+
+                <h3>Off-board arrivals</h3>
+                {arrivals.length === 0 ? (
+                    <p>No models deployed off the board in these battles (or they're from battles recorded before this was tracked).</p>
+                ) : (
+                    <table className="history__models analytics__table">
+                        <thead>
+                            <tr>
+                                <th>Model</th><th>Deployed off board</th><th>Came on</th><th>Never came on</th>
+                                <th>Average turn</th><th>By turn</th><th>Active / Reactive</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {arrivals.map(m => (
+                                <tr key={m.key}>
+                                    <td>{m.name}</td>
+                                    <td>{m.offBoard}</td>
+                                    <td>{m.entered}</td>
+                                    <td>{m.neverEntered}</td>
+                                    <td>{num(m.avgEntryTurn)}</td>
+                                    <td>{m.entryByTurn.map((n, i) => (n ? `T${i + 1}: ${n}` : "")).filter(Boolean).join(" · ") || "–"}</td>
+                                    <td>{m.entered ? `${m.enteredActive} / ${m.enteredReactive}` : "–"}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+        </>
+    );
+}
+
+const TITLES: Record<AnalyticsView, string> = { overall: "Overall", factions: "Factions", lists: "Lists" };
+
+/**
+ * The Analytics pages, over finished battles. Overall: everything together. Factions: one faction (or a
+ * comparison of all). Lists: one list (or a comparison of all). Each can be narrowed to an opponent.
+ */
+function AnalyticsView({ battles, view }: Props & { view: AnalyticsView }) {
     const [faction, setFaction] = useState(ALL);
     const [list, setList] = useState(ALL);
     const [opponent, setOpponent] = useState(ALL);
@@ -130,30 +252,35 @@ export function Analytics({ battles }: Props) {
     }
 
     const factions = [...new Set(battles.map(b => b.faction))].sort();
-    const lists = groupBattles(battles.filter(b => !faction || b.faction === faction), listKey, listLabel);
     const opponents = [...new Set(battles.map(b => b.opponentFaction ?? ""))].filter(Boolean).sort();
-    const shown = battles.filter(b =>
-        (!faction || b.faction === faction) && (!list || listKey(b) === list) && (!opponent || b.opponentFaction === opponent));
-    const models = modelStats(shown);
-    const arrivals = models.filter(m => m.offBoard > 0);
+    const vsOpponent = battles.filter(b => !opponent || b.opponentFaction === opponent);
+    // The Lists page can be narrowed to one faction's lists first.
+    const factionOk = (b: BattleRecord) => view === "overall" || !faction || b.faction === faction;
+    const lists = groupBattles(battles.filter(factionOk), listKey, listLabel);
+    const shown = vsOpponent.filter(b => factionOk(b) && (view !== "lists" || !list || listKey(b) === list));
+    const byOpponent = <GroupTable title="Opponent's faction" rows={groupBattles(shown, b => b.opponentFaction ?? "", b => b.opponentFaction ?? "Unknown")} />;
 
     return (
         <div className="history analytics">
             <div className="analytics__filters">
-                <label>
-                    Your faction{" "}
-                    <select value={faction} onChange={e => { setFaction(e.target.value); setList(ALL); }}>
-                        <option value={ALL}>All</option>
-                        {factions.map(f => <option key={f} value={f}>{f}</option>)}
-                    </select>
-                </label>
-                <label>
-                    List{" "}
-                    <select value={list} onChange={e => setList(e.target.value)}>
-                        <option value={ALL}>All</option>
-                        {lists.map(l => <option key={l.key} value={l.key}>{l.label}</option>)}
-                    </select>
-                </label>
+                {view !== "overall" && (
+                    <label>
+                        Faction{" "}
+                        <select value={faction} onChange={e => { setFaction(e.target.value); setList(ALL); }}>
+                            <option value={ALL}>All</option>
+                            {factions.map(f => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                    </label>
+                )}
+                {view === "lists" && (
+                    <label>
+                        List{" "}
+                        <select value={list} onChange={e => setList(e.target.value)}>
+                            <option value={ALL}>All</option>
+                            {lists.map(l => <option key={l.key} value={l.key}>{l.label}</option>)}
+                        </select>
+                    </label>
+                )}
                 <label>
                     Opponent{" "}
                     <select value={opponent} onChange={e => setOpponent(e.target.value)}>
@@ -163,127 +290,65 @@ export function Analytics({ battles }: Props) {
                 </label>
             </div>
 
-            {shown.length === 0 ? <p className="history__empty">No battles match these filters.</p> : (
+            {shown.length === 0 ? <p className="history__empty">No battles match these filters.</p> : view === "overall" ? (
                 <>
                     <h3>Overview</h3>
                     <Overview s={summarize(shown)} />
-
-                    <h3>By faction</h3>
-                    <GroupTable title="Your faction" rows={groupBattles(shown, b => b.faction, b => b.faction)} />
-
-                    <h3>By list</h3>
-                    <GroupTable title="List" rows={groupBattles(shown, listKey, listLabel)} />
-
                     <h3>By opponent</h3>
-                    <GroupTable title="Opponent's faction" rows={groupBattles(shown, b => b.opponentFaction ?? "", b => b.opponentFaction ?? "Unknown")} />
-
-                    <h3>By model</h3>
-                    <table className="history__models analytics__table">
-                        <thead>
-                            <tr>
-                                <th>Model</th><th>Faction</th><th>Games</th><th title="Average number of this model per list it was in">Avg # per list</th><th title="Orders that activated each model, per game (average per model fielded)">Orders per model</th><th title="AROs declared by each model, per game (average per model fielded)">AROs per model</th><th title="Enemy troopers killed by each model, per game (average per model fielded)">Kills per model</th>
-                                <th>Fireteam leads</th><th title="Share of the models fielded that survived">Survived</th><th title="Share of the models fielded that died">Died</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {models.map(m => (
-                                <tr key={m.key}>
-                                    <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
-                                    <td>{m.faction}</td>
-                                    <td>{m.games}</td>
-                                    <td>{num(m.avgPerList)}</td>
-                                    <td>{num(m.avgOrders)}</td>
-                                    <td>{num(m.avgAros)}</td>
-                                    <td>{num(m.avgKills)}</td>
-                                    <td>{m.led}</td>
-                                    <td>{per(m.survivedPct)}</td>
-                                    <td>{per(m.deadPct)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-
-                    <h3>Casualties</h3>
-                    {models.every(m => m.deaths === 0) ? <p>No models died in these battles.</p> : (
-                        <table className="history__models analytics__table">
-                            <thead>
-                                <tr>
-                                    <th>Model</th><th>Games</th><th title="Models fielded over those games">Fielded</th><th>Deaths</th><th>Average turn died</th>
-                                    <th title="Orders that activated it, before it died (average)">Activations before dying</th>
-                                    <th title="AROs it declared before it died (average)">AROs before dying</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {models.filter(m => m.deaths > 0).sort((a, b) => b.deaths - a.deaths || a.name.localeCompare(b.name)).map(m => (
-                                    <tr key={m.key}>
-                                        <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
-                                        <td>{m.games}</td>
-                                        <td>{m.copies}</td>
-                                        <td>{m.deaths}</td>
-                                        <td>{num(m.avgDeathTurn)}</td>
-                                        <td>{num(m.avgOrdersBeforeDeath)}</td>
-                                        <td>{num(m.avgArosBeforeDeath)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-
-                    <h3>ARO breakdown</h3>
-                    {models.every(m => m.aroTotal === 0) ? <p>No AROs recorded in these battles.</p> : (
-                        <table className="history__models analytics__table">
-                            <thead>
-                                <tr>
-                                    <th>Model</th><th>Games</th><th>AROs</th><th title="Average per model fielded, per game">Per model</th>
-                                    {ARO_TYPES.map(t => <th key={t}>{ARO_LABEL[t]}</th>)}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {models.filter(m => m.aroTotal > 0).sort((a, b) => b.aroTotal - a.aroTotal || a.name.localeCompare(b.name)).map(m => (
-                                    <tr key={m.key}>
-                                        <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
-                                        <td>{m.games}</td>
-                                        <td>{m.aroTotal}</td>
-                                        <td>{num(m.aroTotal / m.copies)}</td>
-                                        {ARO_TYPES.map(t => (
-                                            <td key={t} title={m.aroBy[t] ? `${Math.round((m.aroBy[t]! / m.aroTotal) * 100)}% of its AROs` : undefined}>
-                                                {m.aroBy[t] ?? "–"}
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-
-                    <h3>Off-board arrivals</h3>
-                    {arrivals.length === 0 ? (
-                        <p>No models deployed off the board in these battles (or they're from battles recorded before this was tracked).</p>
-                    ) : (
-                        <table className="history__models analytics__table">
-                            <thead>
-                                <tr>
-                                    <th>Model</th><th>Deployed off board</th><th>Came on</th><th>Never came on</th>
-                                    <th>Average turn</th><th>By turn</th><th>Active / Reactive</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {arrivals.map(m => (
-                                    <tr key={m.key}>
-                                        <td>{m.name}</td>
-                                        <td>{m.offBoard}</td>
-                                        <td>{m.entered}</td>
-                                        <td>{m.neverEntered}</td>
-                                        <td>{num(m.avgEntryTurn)}</td>
-                                        <td>{m.entryByTurn.map((n, i) => (n ? `T${i + 1}: ${n}` : "")).filter(Boolean).join(" · ") || "–"}</td>
-                                        <td>{m.entered ? `${m.enteredActive} / ${m.enteredReactive}` : "–"}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
+                    {byOpponent}
+                    <ModelSections battles={shown} />
+                </>
+            ) : view === "factions" ? (
+                <>
+                    <h3>Faction comparison</h3>
+                    <GroupTable title="Faction" rows={groupBattles(vsOpponent, b => b.faction, b => b.faction)} />
+                    <h3>{faction || "All factions"}</h3>
+                    <Overview s={summarize(shown)} />
+                    <h3>Lists</h3>
+                    <GroupTable title="List" rows={groupBattles(shown, listKey, listLabel)} />
+                    <h3>By opponent</h3>
+                    {byOpponent}
+                    <ModelSections battles={shown} />
+                </>
+            ) : (
+                <>
+                    <h3>List comparison</h3>
+                    <GroupTable title="List" rows={groupBattles(vsOpponent.filter(factionOk), listKey, listLabel)} />
+                    <h3>{list ? lists.find(l => l.key === list)?.label : faction ? `All ${faction} lists` : "All lists"}</h3>
+                    <Overview s={summarize(shown)} />
+                    <h3>By opponent</h3>
+                    {byOpponent}
+                    <ModelSections battles={shown} />
                 </>
             )}
+        </div>
+    );
+}
+
+const VIEWS: AnalyticsView[] = ["overall", "factions", "lists"];
+
+/** The Analytics page: Overall, Factions and Lists, switched with the tabs at the top. */
+export function Analytics({ battles }: Props) {
+    const [view, setView] = useState<AnalyticsView>("overall");
+    return (
+        <div className="analytics-page">
+            <h2 className="analytics__title">Analytics</h2>
+            <div className="analytics__tabs" role="tablist" aria-label="Analytics pages">
+                {VIEWS.map(v => (
+                    <button
+                        key={v}
+                        type="button"
+                        role="tab"
+                        aria-selected={v === view}
+                        className={`analytics__tab${v === view ? " analytics__tab--on" : ""}`}
+                        onClick={() => setView(v)}
+                    >
+                        {TITLES[v]}
+                    </button>
+                ))}
+            </div>
+            {/* Each page keeps its own filters while it's showing; switching starts the next one fresh. */}
+            <AnalyticsView key={view} battles={battles} view={view} />
         </div>
     );
 }

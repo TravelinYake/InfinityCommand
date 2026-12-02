@@ -1040,3 +1040,38 @@ body {
     opacity: 0.45;
     cursor: not-allowed;
 }
+
+.analytics__title {
+    margin: 0 0 12px;
+    font-size: 20px;
+}
+
+.analytics-page {
+    text-align: left;
+}
+
+.analytics__tabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 16px;
+    border-bottom: 1px solid #334155;
+}
+
+.analytics__tab {
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 15px;
+    cursor: pointer;
+    margin-bottom: -1px;
+}
+
+.analytics__tab--on {
+    border-color: #334155;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-weight: 600;
+}
