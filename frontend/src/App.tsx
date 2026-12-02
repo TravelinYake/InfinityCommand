@@ -1,0 +1,683 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { decodeArmyCode } from "./decoder/decodeArmyCode";
+import { parseArmyCode } from "./decoder/armyCode";
+import type { ArmyData, JsonMetadata } from "./data/armyData";
+import { loadFactionData, loadMetadata } from "./data/loadArmyData";
+import type { Army, Unit } from "./types/Army";
+import { CombatGroupSection } from "./components/CombatGroupSection";
+import { resolveDrop } from "./fireteams/dropRules";
+import type { MoveTarget } from "./fireteams/dropRules";
+import { usePointerDrag } from "./dnd/usePointerDrag";
+import type { NumberedFireteam } from "./components/FireteamPanel";
+import { checkArmyLimits, checkFireteam, fireteamName } from "./fireteams/fireteamRules";
+import type { Fireteam, FireteamCheck } from "./fireteams/fireteamRules";
+
+import { PlayBar } from "./components/PlayBar";
+import { clearStates, setUnitState, startingStates, stateAvailable } from "./play/states";
+import { applyAttachments, attachServant, attachmentsOf } from "./play/servants";
+import { buildBattleRecord, loadHistory, saveHistory } from "./state/history";
+import type { BattleRecord } from "./state/history";
+import { BattleHistory } from "./components/BattleHistory";
+import { Analytics } from "./components/Analytics";
+import { GameSetupForm } from "./components/GameSetupForm";
+import type { FactionGroup } from "./components/FactionSelect";
+import { applyOrderStrip, commandTokensAfter, firstPhaseOf, normalizeSetup, ordersStrippedFrom } from "./play/setup";
+import type { GameSetup } from "./play/setup";
+import { addEvent } from "./play/events";
+import type { NewEvent } from "./play/events";
+import type { TrooperState } from "./play/states";
+import {
+    activatedMembers, canTakeOrder, emptyMemberStats, emptyTally, generateOrders, givesOrders, groupKey, hasToken, lastLeader, orderStats,
+    leaveFireteam, lieutenantWithOrder, orderEffect, rejoinFireteam, withSpent, BURNABLE, burnEntry,
+} from "./play/orders";
+import type { OrderLogEntry, OrderSource } from "./play/orders";
+import { AroLog, OrderLog } from "./components/OrderLog";
+import { OrderSummary } from "./components/OrderSummary";
+import { applyTrooperStates, clearSavedState, loadSavedState, saveState, trooperStatesOf } from "./state/persistence";
+import type { SavedGame } from "./state/persistence";
+import { addAro, aroBlocked, aroStats, emptyAroTally, undoLatestAro } from "./play/aros";
+import type { AroType, Phase } from "./play/aros";
+
+/** Decode an army code against the game data: its faction file (and reinforcements) are loaded as needed. */
+async function decodeList(code: string, metadata: JsonMetadata) {
+    // The code starts with the faction id, which is also the faction file's name (202 -> 202.json).
+    const { factionId } = parseArmyCode(code);
+    const armyData = await loadFactionData(factionId, metadata);
+    return { army: decodeArmyCode(code, armyData), armyData };
+}
+
+/** Command Tokens each player starts a game with. */
+const STARTING_COMMAND_TOKENS = 4;
+
+/** A game in progress: the list is locked while this is set. */
+type GameState = SavedGame;
+
+/** Main combat groups first, then reinforcement groups, in the order they appear in the list. */
+/** Key of the section that holds dead models. */
+const CASUALTIES = "casualties";
+
+/** The combat groups (keeping each group's full points), without dead models, then Casualties if any died. */
+function listSections(units: Unit[]) {
+    const groups = groupUnits(units).map(g => ({ ...g, units: g.units.filter(u => !u.killed) }));
+    const dead = units.filter(u => u.killed);
+    if (dead.length === 0) return groups;
+    return [...groups, { key: CASUALTIES, title: "Casualties", points: dead.reduce((n, u) => n + u.points, 0), units: dead }];
+}
+
+function groupUnits(units: Unit[]) {
+    const groups = new Map<string, { key: string; title: string; points: number; units: Unit[] }>();
+    for (const unit of [...units].sort((a, b) => Number(!!a.reinforcement) - Number(!!b.reinforcement))) {
+        const key = groupKey(unit);
+        let group = groups.get(key);
+        if (!group) {
+            group = { key, title: `${unit.reinforcement ? "Reinforcements" : "Combat Group"} ${unit.combatGroup}`, points: 0, units: [] };
+            groups.set(key, group);
+        }
+        group.units.push(unit);
+        group.points += unit.points;
+    }
+    return [...groups.values()];
+}
+
+
+function inspectArmyCode(code: string) {
+    const decoded = decodeURIComponent(code);
+
+    console.log("Decoded:");
+    console.log(decoded);
+
+    console.log("Length:");
+    console.log(decoded.length);
+
+    console.log("Char Codes:");
+
+    console.table(
+        [...decoded].map((char, index) => ({
+            index,
+            char,
+            code: char.charCodeAt(0)
+        }))
+    );
+
+    return decoded;
+}
+function App() {
+    const [armyText, setArmyText] = useState("");
+    const [army, setArmy] = useState<Army | null>(null);
+    const [metadata, setMetadata] = useState<JsonMetadata | null>(null);
+    const [importing, setImporting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [armyData, setArmyData] = useState<ArmyData | null>(null);
+    const [fireteams, setFireteams] = useState<NumberedFireteam[]>([]);
+    const [game, setGame] = useState<GameState | null>(null);
+    /** True while the game setup form is open. */
+    const [settingUp, setSettingUp] = useState(false);
+    /** Which tab is showing. */
+    const [tab, setTab] = useState<"command" | "history" | "analytics">("command");
+    /** Finished battles, newest first. */
+    const [battles, setBattles] = useState<BattleRecord[]>(() => loadHistory());
+    const updateBattles = (next: BattleRecord[]) => {
+        setBattles(next);
+        if (!saveHistory(next)) setError("Couldn't save the battle history (browser storage may be full).");
+    };
+    /** The army code behind `army`, saved so the list can be decoded again after a reload. */
+    const [importedCode, setImportedCode] = useState<string | null>(null);
+    /** False until the saved state has been put back, so the empty start-up state never overwrites it. */
+    const [restored, setRestored] = useState(false);
+    const restoreStarted = useRef(false);
+
+    /** Open the game setup form (after a warning if any fireteam isn't valid). */
+    const openSetup = () => {
+        if (!army) return;
+        const invalid = [...fireteamChecks.values()].filter(c => !c.valid).length;
+        if ((invalid || armyLimitProblems.length) &&
+            !window.confirm(`Some fireteams aren't valid (${invalid + armyLimitProblems.length} problem(s)). Start the game anyway?`)) {
+            return;
+        }
+        setSettingUp(true);
+    };
+    /** Start the game with what was chosen on the setup form. */
+    const startGame = (chosen: GameSetup) => {
+        if (!army) return;
+        const setup = normalizeSetup(chosen);
+        const phase = firstPhaseOf(setup);
+        setSettingUp(false);
+        // Troopers that can deploy off the board start that way (untick them as they come on).
+        const units = startingStates(army.units);
+        setArmy({ ...army, units });
+        setGame({
+            turn: 1,
+            commandTokens: commandTokensAfter(STARTING_COMMAND_TOKENS, setup),
+            orders: applyOrderStrip(generateOrders(units), setup),
+            log: [],
+            phase, firstPhase: phase, aros: [], score: { mine: 0, opponent: 0 }, events: [],
+            setup,
+        });
+    };
+    /** A new active turn: count orders again from the troopers still able to give them. */
+    const nextTurn = () => {
+        if (!army) return;
+        // Each turn starts in the same phase as the first (active if you go first, reactive if second).
+        setGame(g => g && { ...g, turn: g.turn + 1, orders: generateOrders(army.units), phase: g.firstPhase });
+    };
+    /**
+     * Switch between the active and reactive turn. Until anything has happened in turn 1, this also
+     * sets which phase every turn starts in.
+     */
+    const setPhase = (phase: Phase) => setGame(g => {
+        if (!g) return g;
+        const untouched = g.turn === 1 && g.log.length === 0 && g.aros.length === 0;
+        if (phase === g.phase) return g;
+        return withEvent({ ...g, phase, ...(untouched && { firstPhase: phase }) }, { kind: "phase", from: g.phase, to: phase });
+    });
+    /** Declare an ARO for a trooper. Troopers that are unconscious or dead can't. */
+    const declareAro = (unitId: string, type: AroType) => {
+        const unit = army?.units.find(u => u.id === unitId);
+        if (!unit || !givesOrders(unit) || aroBlocked(unit, type)) return;
+        setGame(g => g && { ...g, aros: addAro(g.aros, g.turn, unitId, type) });
+    };
+    const undoAro = (unitId: string) => setGame(g => g && { ...g, aros: undoLatestAro(g.aros, g.turn, unitId) });
+    const undoAroEntry = (id: number) => setGame(g => g && { ...g, aros: g.aros.filter(a => a.id !== id) });
+    const endGame = () => {
+        if (!window.confirm("End the game? It will be saved to Battle History, then orders, Command Tokens and trooper states are reset.")) return;
+        if (army && game) updateBattles([buildBattleRecord(army, game, new Date(), importedCode ?? undefined), ...battles]);
+        setGame(null);
+        setArmy(a => a && {
+            ...a,
+            units: a.units.map(u => ({ ...clearStates(u), ordersSpent: 0 })),
+        });
+    };
+    /** Attach a G: Servant to a Doctor or Engineer (it leaves any fireteam), or detach it. */
+    const setServantController = (servantId: string, controllerId?: string) => {
+        setArmy(a => a && { ...a, units: attachServant(a.units, servantId, controllerId) });
+        if (controllerId) setFireteams(fts => leaveFireteam(fts, servantId).fireteams);
+    };
+    /** Add an event to a game's log (merging repeated score or Command Token clicks). */
+    const withEvent = (g: GameState, ev: NewEvent): GameState => ({
+        ...g,
+        events: addEvent(g.events, g.turn, ev, Math.max(0, ...g.log.map(e => e.at ?? 0), ...g.aros.map(a => a.at ?? 0))),
+    });
+    const setCommandTokens = (n: number) => setGame(g => (g && n !== g.commandTokens
+        ? withEvent({ ...g, commandTokens: n }, { kind: "tokens", delta: n - g.commandTokens, total: n })
+        : g));
+    const setScore = (score: GameState["score"]) => setGame(g => {
+        if (!g) return g;
+        let next: GameState = { ...g, score };
+        for (const side of ["mine", "opponent"] as const) {
+            if (score[side] !== g.score[side]) next = withEvent(next, { kind: "score", side, delta: score[side] - g.score[side], total: score[side] });
+        }
+        return next;
+    });
+    const setTrooperState = (unitId: string, state: TrooperState, on: boolean) => {
+        // Log it when it really changes something during a game.
+        const unit = army?.units.find(u => u.id === unitId);
+        if (game && unit && !!unit[state] !== on && (!on || stateAvailable(unit, state))) {
+            setGame(g => g && withEvent(g, { kind: "state", unitId, state, on }));
+        }
+        // Peripherals die with their controller, and come back with it only if they died with it.
+        setArmy(a => a && { ...a, units: setUnitState(a.units, unitId, state, on) });
+        // An Isolated trooper drops out of its fireteam (and doesn't rejoin when Isolated is turned off).
+        // A dead model drops out too, and moves to Casualties.
+        if ((state === "isolated" || state === "killed") && on) setFireteams(fts => leaveFireteam(fts, unitId).fireteams);
+    };
+    /** This turn's tokens with what has been spent, worked out from the order log. */
+    /** Every faction in the army data, grouped under its parent faction, for the opponent's faction. */
+    const factionGroups: FactionGroup[] = (metadata?.factions ?? [])
+        .filter(f => f.id === f.parent)
+        .map(parent => ({
+            label: parent.name,
+            names: [...new Set((metadata?.factions ?? []).filter(f => f.parent === parent.id).map(f => f.name))]
+                .sort((a, b) => (a === parent.name ? -1 : b === parent.name ? 1 : a.localeCompare(b))),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+    // Factions whose parent isn't one of the main factions (Non-Aligned Armies, mercenary companies and so on).
+    const groupedNames = new Set(factionGroups.flatMap(g => g.names));
+    const otherFactions = [...new Set((metadata?.factions ?? []).map(f => f.name).filter(n => !groupedNames.has(n)))].sort();
+    if (otherFactions.length) factionGroups.push({ label: "Non-Aligned and other", names: otherFactions });
+    const currentOrders = game ? withSpent(game.orders, game.log, game.turn) : null;
+
+    /** Orders spent per model and per fireteam: this turn, and over the whole game. */
+    const turnStats = game ? orderStats(game.log, game.turn) : null;
+    const gameStats = game ? orderStats(game.log) : null;
+    const aroTurn = game ? aroStats(game.aros, game.turn) : {};
+    const aroGame = game ? aroStats(game.aros) : {};
+
+    /** The Lieutenant with a Lieutenant order left this turn, which an NCO in any combat group can use. */
+    const lieutenant = army && currentOrders ? lieutenantWithOrder(currentOrders, army.units) : undefined;
+    /** The Lieutenant's Lieutenant orders this turn (spent or not), for every group's order line. */
+    const ltTokensOwner = army && currentOrders ? army.units.find(u => currentOrders.personal[u.id]?.LIEUTENANT) : undefined;
+    const lieutenantOrders = ltTokensOwner && currentOrders
+        ? { name: ltTokensOwner.name, count: currentOrders.personal[ltTokensOwner.id]!.LIEUTENANT! }
+        : undefined;
+
+    /**
+     * Give an order to a trooper, or to a fireteam through its leader (`fireteamId`).
+     * - A Regular order comes out of the trooper's combat group pool; other kinds use a trooper's own token.
+     * - A fireteam order activates every member still able to act.
+     * - A Lieutenant, Irregular or Impetuous order given to a fireteam member makes it act alone: it leaves the fireteam.
+     * - `tokenOwnerId`: spend someone else's token, i.e. the Lieutenant's Lieutenant order given to an NCO,
+     *   which counts as a Regular order (so the NCO stays in its fireteam).
+     * Does nothing if that token is already used up.
+     */
+    /**
+     * Burn one of a trooper's own tokens (an Impetuous order it won't use): the token is used up, but
+     * no one is activated and the trooper stays in its fireteam. Allowed even if the trooper is down.
+     */
+    const burnOrder = (unitId: string, source: OrderSource) => {
+        const unit = army?.units.find(u => u.id === unitId);
+        if (!army || !game || !unit || !BURNABLE.includes(source)) return;
+        if (!hasToken(withSpent(game.orders, game.log, game.turn), source, unitId, groupKey(unit))) return;
+        const id = Math.max(0, ...game.log.map(e => e.id)) + 1;
+        setGame({ ...game, log: [...game.log, burnEntry(id, game.turn, source, groupKey(unit), unitId)] });
+    };
+    const giveOrder = (unitId: string, source: OrderSource, opts: { fireteamId?: string; tokenOwnerId?: string } = {}) => {
+        const unit = army?.units.find(u => u.id === unitId);
+        if (!army || !game || !unit || !givesOrders(unit)) return;
+        // An Isolated trooper takes only its own orders: none from the pool, and no one else's token.
+        if (!canTakeOrder(unit, source, opts.tokenOwnerId)) return;
+        const owner = opts.tokenOwnerId ?? unitId;
+        if (!hasToken(withSpent(game.orders, game.log, game.turn), source, owner, groupKey(unit))) return;
+
+        const team = opts.fireteamId ? fireteams.find(ft => ft.id === opts.fireteamId) : undefined;
+        let leftFireteamId: string | undefined;
+        const ownTeam = fireteams.find(ft => ft.memberIds.includes(unitId));
+        if (!team && orderEffect(source, ownTeam?.memberIds.length ?? 0, !!opts.tokenOwnerId) === "leave") {
+            const result = leaveFireteam(fireteams, unitId);
+            if (result.leftId) {
+                setFireteams(result.fireteams);
+                leftFireteamId = result.leftId;
+            }
+        }
+        const activatedIds = team
+            ? activatedMembers(
+                team.memberIds.map(id => army.units.find(u => u.id === id)).filter((m): m is Unit => !!m),
+                source,
+                unitId,
+                opts.tokenOwnerId,
+            ).map(m => m.id)
+            : [unitId];
+        const entry: OrderLogEntry = {
+            id: Math.max(0, ...game.log.map(e => e.id)) + 1,
+            turn: game.turn, source, groupKey: groupKey(unit), unitId, activatedIds, at: Date.now(),
+            ...(team && { fireteamId: team.id }),
+            ...(opts.tokenOwnerId && { tokenOwnerId: opts.tokenOwnerId }),
+            ...(leftFireteamId && { leftFireteamId }),
+        };
+        setGame({ ...game, log: [...game.log, entry] });
+    };
+    /** Remove an order from the log, giving its token back; a trooper it took out of a fireteam rejoins it. */
+    const undoEntry = (entry: OrderLogEntry) => {
+        if (!game) return;
+        setGame({ ...game, log: game.log.filter(e => e.id !== entry.id) });
+        if (entry.leftFireteamId) setFireteams(current => rejoinFireteam(current, entry.unitId, entry.leftFireteamId!));
+    };
+    /** Take back the most recent order of this kind spent from this trooper's own tokens this turn. */
+    const undoLatestOrder = (unitId: string, source: OrderSource) => {
+        const latest = game && [...game.log].reverse()
+            .find(e => e.turn === game.turn && (e.tokenOwnerId ?? e.unitId) === unitId && e.source === source);
+        if (latest) undoEntry(latest);
+    };
+    const undoOrder = (entryId: number) => {
+        const entry = game?.log.find(e => e.id === entryId);
+        if (entry) undoEntry(entry);
+    };
+
+    const fireteamChecks = useMemo(() => {
+        const checks = new Map<string, FireteamCheck>();
+        if (army) {
+            for (const ft of fireteams) checks.set(ft.id, checkFireteam(armyData?.fireteamChart, ft, army.units));
+        }
+        return checks;
+    }, [army, armyData, fireteams]);
+    /** Fireteams named for display ("Core · Pure · Celestial Guard"); identical names get " 2", " 3"... */
+    const namedFireteams: NumberedFireteam[] = (() => {
+        const named = fireteams.map(ft => ({
+            ...ft,
+            label: fireteamName(ft, fireteamChecks.get(ft.id), ft.memberIds
+                .map(id => army?.units.find(u => u.id === id))
+                .filter((u): u is Unit => !!u), armyData?.fireteamChart),
+        }));
+        const seen = new Map<string, number>();
+        const total = (label: string) => named.filter(n => n.label === label).length;
+        return named.map(ft => {
+            if (total(ft.label) < 2) return ft;
+            const n = (seen.get(ft.label) ?? 0) + 1;
+            seen.set(ft.label, n);
+            return { ...ft, label: `${ft.label} ${n}` };
+        });
+    })();
+    const armyLimitProblems = checkArmyLimits(armyData?.fireteamChart, [...fireteamChecks.values()]);
+
+    /**
+     * Move a model into a fireteam, into a new one (with another model when it was dropped on one),
+     * or out of its fireteam. Fireteams left empty are removed.
+     */
+    const moveUnit = (unitId: string, target: MoveTarget) => {
+        setFireteams(current => {
+            const without = (ids: string[]) => current
+                .map(ft => ({ ...ft, memberIds: ft.memberIds.filter(id => !ids.includes(id)) }));
+            let next: NumberedFireteam[];
+            if (target.kind === "team") {
+                next = without([unitId]).map(ft => (ft.id === target.id ? { ...ft, memberIds: [...ft.memberIds, unitId] } : ft));
+            } else if (target.kind === "new") {
+                const members = target.withUnitId ? [target.withUnitId, unitId] : [unitId];
+                const number = Math.max(0, ...current.map(ft => ft.number)) + 1;
+                const used = new Set([
+                    ...current.map(ft => ft.id),
+                    ...(game?.log ?? []).flatMap(e => [e.fireteamId, e.leftFireteamId]),
+                ]);
+                let n = number;
+                while (used.has(`ft${n}`)) n++;
+                next = [...without(members), { id: `ft${n}`, number, type: "AUTO", memberIds: members }];
+            } else {
+                next = without([unitId]);
+            }
+            return next.filter(ft => ft.memberIds.length > 0);
+        });
+    };
+
+    /** Dragging cards between fireteams (mouse, touch and pen). A card only moves within its combat group. */
+    const { drag, startDrag } = usePointerDrag({
+        resolve: (unit, spot) => resolveDrop(unit.id, groupKey(unit), spot, fireteams),
+        onDrop: (unit, target) => moveUnit(unit.id, target),
+    });
+    const dragging = drag?.unit ?? null;
+    const setFireteamType = (id: string, type: Fireteam["type"]) =>
+        setFireteams(current => current.map(ft => (ft.id === id ? { ...ft, type } : ft)));
+    const disbandFireteam = (id: string) => setFireteams(current => current.filter(ft => ft.id !== id));
+    /** A fireteam's combat group is its first member's. */
+    const fireteamGroup = (ft: Fireteam) => {
+        const first = army?.units.find(u => u.id === ft.memberIds[0]);
+        return first ? groupKey(first) : "";
+    };
+
+    // metadata.json is loaded once at startup; faction files are loaded per import.
+    useEffect(() => {
+        loadMetadata()
+            .then(setMetadata)
+            .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    }, []);
+
+    // Put back the list, fireteams and game saved before the last reload, once the metadata is in.
+    useEffect(() => {
+        if (!metadata || restoreStarted.current) return;
+        restoreStarted.current = true;
+        const saved = loadSavedState();
+        if (!saved) {
+            setRestored(true);
+            return;
+        }
+        setArmyText(saved.armyText);
+        if (!saved.code) {
+            setRestored(true);
+            return;
+        }
+        const code = saved.code;
+        decodeList(code, metadata)
+            .then(({ army, armyData }) => {
+                const ids = new Set(army.units.map(u => u.id));
+                setArmy({ ...army, units: applyTrooperStates(applyAttachments(army.units, saved.attachments), saved.trooperStates) });
+                setArmyData(armyData);
+                setImportedCode(code);
+                // Drop any member the list no longer has, and fireteams left empty.
+                setFireteams(saved.fireteams
+                    .map(ft => ({ ...ft, memberIds: ft.memberIds.filter(id => ids.has(id)) }))
+                    .filter(ft => ft.memberIds.length > 0));
+                setGame(saved.game);
+            })
+            .catch((e: unknown) => {
+                clearSavedState();
+                setError(`Couldn't restore the saved list: ${e instanceof Error ? e.message : String(e)}`);
+            })
+            .finally(() => setRestored(true));
+    }, [metadata]);
+
+    // Save after every change (once the saved state has been restored).
+    useEffect(() => {
+        if (!restored) return;
+        saveState({
+            armyText,
+            code: army ? importedCode : null,
+            trooperStates: army ? trooperStatesOf(army.units) : {},
+            fireteams,
+            attachments: army ? attachmentsOf(army.units) : {},
+            game,
+        });
+    }, [restored, armyText, importedCode, army, fireteams, game]);
+
+    const handleImport = async () => {
+
+        if (!metadata) {
+            return;
+        }
+
+        setImporting(true);
+        setError(null);
+
+        try {
+            const decoded = inspectArmyCode(armyText);
+            const { army: parsedArmy, armyData } = await decodeList(decoded, metadata);
+
+            console.log(parsedArmy);
+
+            setArmy(parsedArmy);
+            setArmyData(armyData);
+            setImportedCode(decoded);
+            setFireteams([]);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+        } finally {
+            setImporting(false);
+        }
+    };
+
+    /** Forget the current list (and its fireteams), here and in saved state. */
+    const clearList = () => {
+        if (!window.confirm("Clear this list and its fireteams?")) return;
+        setArmy(null);
+        setArmyData(null);
+        setImportedCode(null);
+        setFireteams([]);
+        setArmyText("");
+    };
+    return (
+        <div>
+            <h1>Infinity Command</h1>
+
+            <nav className="app-tabs">
+                <button
+                    type="button"
+                    className={`app-tabs__tab${tab === "command" ? " app-tabs__tab--on" : ""}`}
+                    aria-pressed={tab === "command"}
+                    onClick={() => setTab("command")}
+                >
+                    Command Panel{game ? " (game in progress)" : ""}
+                </button>
+                <button
+                    type="button"
+                    className={`app-tabs__tab${tab === "history" ? " app-tabs__tab--on" : ""}`}
+                    aria-pressed={tab === "history"}
+                    onClick={() => setTab("history")}
+                >
+                    Battle History ({battles.length})
+                </button>
+                <button
+                    type="button"
+                    className={`app-tabs__tab${tab === "analytics" ? " app-tabs__tab--on" : ""}`}
+                    aria-pressed={tab === "analytics"}
+                    onClick={() => setTab("analytics")}
+                >
+                    Analytics
+                </button>
+            </nav>
+
+            {tab === "analytics" ? (
+                <Analytics battles={battles} />
+            ) : tab === "history" ? (
+                <BattleHistory
+                    battles={battles}
+                    factionGroups={factionGroups}
+                    onUpdate={(id, details) => updateBattles(battles.map(b => (b.id === id ? { ...b, ...details } : b)))}
+                    onDelete={ids => updateBattles(battles.filter(b => !ids.includes(b.id)))}
+                />
+            ) : (<>
+            {!game && (<>
+            <h2>Infinity Army Import</h2>
+
+            <textarea
+                value={armyText}
+                onChange={(e) => setArmyText(e.target.value)}
+                placeholder="Paste Infinity Army export string here..."
+                rows={10}
+                style={{
+                    width: "100%",
+                    maxWidth: "800px",
+                    padding: "10px",
+                }}
+            />
+
+            <br />
+            <br />
+
+            <button
+                onClick={handleImport}
+                disabled={!metadata || !restored || importing}
+            >
+                {!metadata ? "Loading army data..." : !restored ? "Restoring saved list..." : importing ? "Importing..." : "Import Army"}
+            </button>
+
+            {army && (
+                <button type="button" onClick={clearList} style={{ marginLeft: "8px" }}>
+                    Clear list
+                </button>
+            )}
+            </>)}
+
+            {drag && (
+                <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}>
+                    {drag.unit.name}
+                </div>
+            )}
+
+            {error && (
+                <p style={{ color: "#f87171" }}>
+                    {error}
+                </p>
+            )}
+            {army && (
+                <>
+                    <hr />
+
+                    <h2>{army.armyName}</h2>
+
+                    <p>
+                        Faction: {army.faction}
+                    </p>
+
+                    <p>
+                        Points: {army.totalPoints}
+                    </p>
+
+                    <p>
+                        SWC: {army.totalSwc}
+                    </p>
+                </>
+            )}
+            <h2>Command Panel</h2>
+
+            {army && !game && !settingUp && (
+                <div className="play-start">
+                    <button type="button" onClick={openSetup}>
+                        Start game (lock list)
+                    </button>
+                </div>
+            )}
+
+            {army && !game && settingUp && (
+                <GameSetupForm
+                    factionGroups={factionGroups}
+                    groups={groupUnits(army.units).map(g => ({ key: g.key, title: g.title }))}
+                    startingCommandTokens={STARTING_COMMAND_TOKENS}
+                    stripAmount={ordersStrippedFrom(army.units)}
+                    onStart={startGame}
+                    onCancel={() => setSettingUp(false)}
+                />
+            )}
+
+            {game && (
+                <PlayBar
+                    turn={game.turn}
+                    phase={game.phase}
+                    onPhaseChange={setPhase}
+                    commandTokens={game.commandTokens}
+                    onCommandTokensChange={setCommandTokens}
+                    score={game.score}
+                    opponentFaction={game.setup?.opponentFaction}
+                    onScoreChange={setScore}
+                    onNextTurn={nextTurn}
+                    onEndGame={endGame}
+                />
+            )}
+
+            {game && army && (
+                game.phase === "reactive"
+                    ? <AroLog turn={game.turn} aros={game.aros} events={game.events} units={army.units} onUndo={undoAroEntry} />
+                    : <OrderLog turn={game.turn} log={game.log} events={game.events} units={army.units} fireteams={namedFireteams} onUndo={undoOrder} />
+            )}
+
+            {game && army && turnStats && gameStats && (
+                <OrderSummary units={army.units} fireteams={namedFireteams} turnStats={turnStats} gameStats={gameStats} aroTurn={aroTurn} aroGame={aroGame} />
+            )}
+
+            {armyLimitProblems.map(p => (
+                <p key={p} className="army-limits">{p}</p>
+            ))}
+
+            {army && listSections(army.units).map(group => (
+                <CombatGroupSection
+                    key={group.key}
+                    groupKey={group.key}
+                    play={game && currentOrders ? {
+                        current: currentOrders,
+                        lieutenant,
+                        lieutenantOrders,
+                        memberStats: unitId => ({
+                            turn: turnStats?.members[unitId] ?? emptyMemberStats(),
+                            game: gameStats?.members[unitId] ?? emptyMemberStats(),
+                        }),
+                        teamStats: fireteamId => ({
+                            turn: turnStats?.fireteams[fireteamId] ?? emptyTally(),
+                            game: gameStats?.fireteams[fireteamId] ?? emptyTally(),
+                        }),
+                        lastLeader: fireteamId => lastLeader(game.log, game.turn, fireteamId),
+                        onOrder: giveOrder,
+                        onUndo: undoLatestOrder,
+                        onBurn: burnOrder,
+                        onStateChange: setTrooperState,
+                        reactive: game.phase === "reactive" ? {
+                            stats: unitId => ({ turn: aroTurn[unitId] ?? emptyAroTally(), game: aroGame[unitId] ?? emptyAroTally() }),
+                            onAro: declareAro,
+                            onUndo: undoAro,
+                        } : undefined,
+                    } : undefined}
+                    casualties={group.key === CASUALTIES}
+                    title={group.title}
+                    points={group.points}
+                    units={group.units}
+                    fireteams={namedFireteams.filter(ft => fireteamGroup(ft) === group.key)}
+                    checks={fireteamChecks}
+                    dragging={dragging}
+                    draggingGroupKey={dragging ? groupKey(dragging) : null}
+                    hoverKey={drag?.hoverKey ?? null}
+                    onPointerDragStart={startDrag}
+                    onTypeChange={setFireteamType}
+                    onDisband={disbandFireteam}
+                    onAttach={setServantController}
+                />
+            ))}
+            </>)}
+        </div>
+    );
+}
+
+export default App;

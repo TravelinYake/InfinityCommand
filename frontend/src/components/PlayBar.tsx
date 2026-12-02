@@ -1,0 +1,72 @@
+import "./Play.css";
+import type { Phase } from "../play/aros";
+import type { Score } from "../state/persistence";
+
+interface Props {
+    turn: number;
+    phase: Phase;
+    onPhaseChange: (phase: Phase) => void;
+    commandTokens: number;
+    onCommandTokensChange: (n: number) => void;
+    score: Score;
+    onScoreChange: (score: Score) => void;
+    opponentFaction?: string;
+    onNextTurn: () => void;
+    onEndGame: () => void;
+}
+
+/** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onEndGame }: Props) {
+    /** One side's score with − and + buttons. */
+    const side = (key: keyof Score, label: string) => (
+        <span className={`score__side score__side--${key}`}>
+            <span className="score__label">{label}</span>
+            <button type="button" onClick={() => onScoreChange({ ...score, [key]: Math.max(0, score[key] - 1) })} aria-label={`Take a point from ${label}`}>−</button>
+            <span className="score__value">{score[key]}</span>
+            <button type="button" onClick={() => onScoreChange({ ...score, [key]: score[key] + 1 })} aria-label={`Give ${label} a point`}>+</button>
+        </span>
+    );
+    return (
+        <div className="play-bar">
+            <span className="play-bar__turn">
+                Turn {turn}
+                {opponentFaction && <span className="play-bar__opponent"> vs {opponentFaction}</span>}
+            </span>
+
+            <span className="phase-toggle" role="group" aria-label="Active or reactive turn">
+                {(["active", "reactive"] as const).map(p => (
+                    <button
+                        key={p}
+                        type="button"
+                        className={`phase-toggle__option${phase === p ? " phase-toggle__option--on" : ""}`}
+                        aria-pressed={phase === p}
+                        onClick={() => onPhaseChange(p)}
+                        title={p === "active" ? "Your active turn: spend orders" : "Your reactive turn: track AROs"}
+                    >
+                        {p === "active" ? "Active" : "Reactive"}
+                    </button>
+                ))}
+            </span>
+
+            <span className="score" title="Objective points">
+                {side("mine", "You")}
+                <span className="score__dash">–</span>
+                {side("opponent", "Opponent")}
+            </span>
+
+            <span className="play-bar__command">
+                Command Tokens
+                <button type="button" onClick={() => onCommandTokensChange(Math.max(0, commandTokens - 1))} aria-label="Use a Command Token">−</button>
+                <span className="play-bar__command-count">{commandTokens}</span>
+                <button type="button" onClick={() => onCommandTokensChange(commandTokens + 1)} aria-label="Add a Command Token">+</button>
+            </span>
+
+            <span className="play-bar__actions">
+                <button type="button" onClick={onNextTurn} title="Count orders again for a new turn">
+                    Start next turn
+                </button>
+                <button type="button" onClick={onEndGame}>End game</button>
+            </span>
+        </div>
+    );
+}

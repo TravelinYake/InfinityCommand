@@ -1,0 +1,115 @@
+.unit-group {
+    margin: 16px 0;
+    text-align: left;
+}
+
+.unit-group__title {
+    font-size: 16px;
+    margin: 0 0 6px;
+}
+
+.unit-group__summary {
+    font-weight: normal;
+    font-size: 13px;
+    opacity: 0.7;
+    margin-left: 8px;
+}
+
+.unit-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.unit-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 12px;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 8px;
+    background-color: #1e293b;
+    color: #cbd5e1;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.unit-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.unit-card__name {
+    font-weight: 600;
+    font-size: 13px;
+    color: #f1f5f9;
+}
+
+.unit-card__cost {
+    white-space: nowrap;
+    color: #94a3b8;
+}
+
+.unit-card__badge {
+    margin-left: 6px;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 10px;
+    background: #38bdf8;
+    color: #0f172a;
+    vertical-align: middle;
+}
+
+.unit-card__row {
+    margin-top: 2px;
+}
+
+.unit-card__label {
+    color: #7dd3fc;
+    font-weight: 600;
+}
+
+
+.unit-card__main {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+/* Order controls, on the right of the card. */
+.unit-card__orders {
+    flex: 0 1 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    text-align: right;
+}
+
+.unit-card__orders .order-tokens {
+    margin-right: 0;
+    justify-content: flex-end;
+}
+
+/* Narrow screens: the controls drop below the details, still aligned right. */
+@media (max-width: 600px) {
+    .unit-card__orders {
+        flex-basis: 100%;
+    }
+}
+
+/* "Servant of" selector on G: Servant cards. */
+.unit-card__attach {
+    display: block;
+    margin: 2px 0;
+    font-size: 12px;
+}
+
+.unit-card__attach select {
+    font-size: 12px;
+    max-width: 100%;
+}

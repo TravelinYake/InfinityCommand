@@ -1,0 +1,735 @@
+/* Play mode: game bar, order tokens and trooper states. */
+.play-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-size: 14px;
+}
+
+.play-bar__turn {
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.play-bar__command {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.play-bar__command-count {
+    min-width: 1.5em;
+    text-align: center;
+    font-weight: 600;
+    font-size: 16px;
+}
+
+.play-bar__actions {
+    display: flex;
+    gap: 6px;
+}
+
+.play-start {
+    margin: 4px 0 8px;
+}
+
+.order-tokens {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-right: 10px;
+}
+
+.order-tokens__label {
+    margin-right: 3px;
+    font-weight: 600;
+}
+
+.order-tokens__count {
+    margin-left: 3px;
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+.order-token {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--token);
+    background-color: var(--token);
+    cursor: pointer;
+}
+
+.order-token--spent {
+    background-color: transparent;
+    opacity: 0.6;
+}
+
+.order-token--regular { --token: #22c55e; }    /* green */
+.order-token--lieutenant { --token: #3b82f6; } /* blue */
+.order-token--tactical { --token: #a855f7; }   /* purple */
+.order-token--impetuous { --token: #ef4444; }  /* red */
+.order-token--irregular { --token: #facc15; }  /* yellow */
+
+.group-pool {
+    font-size: 13px;
+    margin: 0 0 8px;
+    color: #cbd5e1;
+}
+
+.unit-card__states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 2px 0 4px;
+}
+
+.state-chip {
+    font-size: 11px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: #7f1d1d; /* dull red */
+    color: #fecaca;
+}
+
+/* The ⋯ state menu in a card's header. */
+.state-menu {
+    position: relative;
+    display: inline-block;
+    margin-left: 6px;
+}
+
+.state-menu__button {
+    font-size: 14px;
+    line-height: 1;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.state-menu__list {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 20;
+    min-width: 170px;
+    padding: 4px 0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    background: #0f172a;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    text-align: left;
+}
+
+.state-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+    color: #e2e8f0;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.state-menu__item:hover {
+    background: #1e293b;
+}
+
+@media (pointer: coarse) {
+    .state-menu__button {
+        font-size: 18px;
+        padding: 2px 10px;
+    }
+
+    .state-menu__item {
+        padding: 8px 12px;
+        font-size: 15px;
+    }
+}
+
+.unit-card--down {
+    opacity: 0.5;
+}
+
+span.order-token {
+    display: inline-block;
+    box-sizing: border-box;
+    cursor: default;
+}
+
+.order-token:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+}
+
+.order-button {
+    font-size: 12px;
+    padding: 1px 10px;
+}
+
+.activations {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.activations--used {
+    color: #38bdf8;
+    font-weight: 600;
+}
+
+.unit-card__badge--leader {
+    background: #ca8a04;
+}
+
+.fireteam__play {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.fireteam__play select,
+.fireteam__play button {
+    font-size: 12px;
+    padding: 1px 8px;
+}
+
+.order-log {
+    text-align: left;
+    font-size: 12px;
+    margin: 0 0 8px;
+    color: #cbd5e1;
+}
+
+.order-log summary {
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.order-log ol {
+    margin: 4px 0 0;
+    padding-left: 22px;
+}
+
+.order-log li {
+    margin: 2px 0;
+}
+
+.order-log button {
+    font-size: 11px;
+    padding: 0 6px;
+    margin-left: 6px;
+}
+
+.fireteam__leader {
+    color: #eab308;
+    font-size: 12px;
+}
+
+.order-summary h4 {
+    margin: 8px 0 4px;
+    font-size: 13px;
+}
+
+.order-summary table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+}
+
+.order-summary th,
+.order-summary td {
+    border-bottom: 1px solid #334155;
+    padding: 2px 6px;
+    text-align: left;
+}
+
+.order-summary td:nth-child(n + 3) {
+    text-align: right;
+}
+
+.order-summary tr.is-down td {
+    opacity: 0.5;
+}
+
+.order-summary__note {
+    color: #94a3b8;
+    font-style: italic;
+    margin-top: 4px;
+}
+
+/* Active / Reactive toggle in the play bar. */
+.phase-toggle {
+    display: inline-flex;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.phase-toggle__option {
+    border: none;
+    border-radius: 0;
+    padding: 3px 12px;
+    background: transparent;
+    color: #94a3b8;
+}
+
+.phase-toggle__option--on {
+    background: #0ea5e9;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+/* ARO buttons on a card in the reactive turn. */
+.aro-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.aro-button {
+    font-size: 12px;
+    padding: 1px 8px;
+}
+
+.aro-button--used {
+    border-color: #0ea5e9;
+    color: #7dd3fc;
+}
+
+.aro-undo {
+    font-size: 11px;
+    padding: 0 6px;
+    margin-left: 6px;
+}
+
+/* The Casualties section at the bottom of the list. */
+.unit-group--casualties .unit-group__title {
+    color: #fca5a5;
+}
+
+/* Tabs at the top of the app. */
+.app-tabs {
+    display: flex;
+    gap: 4px;
+    margin: 8px 0 12px;
+    border-bottom: 1px solid #334155;
+}
+
+.app-tabs__tab {
+    border-radius: 6px 6px 0 0;
+    border-bottom: none;
+    padding: 6px 14px;
+    color: #94a3b8;
+}
+
+.app-tabs__tab--on {
+    background: #1e293b;
+    color: #f8fafc;
+    font-weight: 600;
+}
+
+/* Battle History tab. */
+.history {
+    text-align: left;
+}
+
+.history__overall {
+    color: #cbd5e1;
+}
+
+.history__battle {
+    border: 1px solid #334155;
+    border-radius: 6px;
+    margin: 6px 0;
+    padding: 6px 10px;
+    background: #0f172a;
+}
+
+.history__battle summary {
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+}
+
+.history__date {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.history__title {
+    font-weight: 600;
+}
+
+.history__headline {
+    font-size: 13px;
+    color: #cbd5e1;
+}
+
+.history__body p {
+    margin: 4px 0;
+    font-size: 13px;
+}
+
+.history__models {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+    margin: 6px 0;
+}
+
+.history__models th,
+.history__models td {
+    border-bottom: 1px solid #334155;
+    padding: 2px 6px;
+    text-align: left;
+}
+
+.history__fate--dead td {
+    color: #fca5a5;
+}
+
+.history__fate--unconscious td {
+    color: #fcd34d;
+}
+
+.history__delete {
+    font-size: 12px;
+}
+
+/* Score tracker in the play bar. */
+.score {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.score__side {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.score__label {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.score__value {
+    min-width: 1.5em;
+    text-align: center;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.score__side--mine .score__value {
+    color: #4ade80;
+}
+
+.score__side--opponent .score__value {
+    color: #f87171;
+}
+
+.score__dash {
+    color: #64748b;
+}
+
+.history__result {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 0 6px;
+    border-radius: 4px;
+}
+
+.history__result--win { background: #14532d; color: #bbf7d0; }
+.history__result--loss { background: #7f1d1d; color: #fecaca; }
+.history__result--draw { background: #334155; color: #e2e8f0; }
+
+.history__faction-tables {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.history__factions {
+    flex: 1 1 280px;
+    width: auto;
+}
+
+.history__edit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+}
+
+.history__edit input,
+.history__edit select {
+    font-size: 12px;
+}
+
+/* Game setup form. */
+.setup {
+    text-align: left;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 14px;
+}
+
+.setup h3 {
+    margin: 0 0 6px;
+}
+
+.setup__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin: 6px 0;
+}
+
+.setup__label {
+    min-width: 200px;
+    font-weight: 600;
+}
+
+.setup__choice {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+}
+
+.setup__note {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.setup__actions {
+    display: flex;
+    gap: 8px;
+}
+
+.play-bar__opponent {
+    font-weight: 400;
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+/* Deleting battles. */
+.history__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    font-size: 13px;
+}
+
+.history__actions button {
+    font-size: 12px;
+}
+
+.history__delete--row {
+    margin-left: auto;
+    padding: 0 8px;
+    color: #fca5a5;
+}
+
+/* An own-order token row with its Burn button (Impetuous). */
+.order-token-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.burn-button {
+    font-size: 11px;
+    padding: 0 6px;
+    margin-right: 8px;
+    border-color: #ef4444;
+    color: #fca5a5;
+}
+
+/* Game events (states, points, Command Tokens) among the orders in the log. */
+.order-log__event {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+/* Analytics tab. */
+.analytics h3 {
+    margin: 16px 0 6px;
+}
+
+.analytics h4 {
+    margin: 4px 0;
+    font-size: 13px;
+}
+
+.analytics p {
+    margin: 2px 0;
+    font-size: 13px;
+}
+
+.analytics__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 13px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+}
+
+.stat {
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 8px;
+    background: #0f172a;
+}
+
+.stat__value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.stat__label {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.analytics__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.bars__row {
+    display: grid;
+    grid-template-columns: 110px 1fr 44px;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    margin: 2px 0;
+}
+
+.bars__bar {
+    height: 10px;
+    border-radius: 3px;
+    background: #0ea5e9;
+    min-width: 2px;
+}
+
+.bars__bar--pool { background: #22c55e; }
+.bars__bar--lieutenant, .bars__bar--nco { background: #3b82f6; }
+.bars__bar--tactical { background: #a855f7; }
+.bars__bar--impetuous { background: #ef4444; }
+.bars__bar--irregular { background: #facc15; }
+
+.bars__value {
+    text-align: right;
+    color: #cbd5e1;
+}
+
+.analytics__table td:nth-child(n + 2),
+.analytics__table th:nth-child(n + 2) {
+    text-align: right;
+}
+
+/* Phones. */
+body {
+    /* Installed on iOS the status bar overlays the page; keep content below it and clear of the notch. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.play-bar {
+    top: env(safe-area-inset-top);
+}
+
+@media (max-width: 700px) {
+    h1 {
+        font-size: 26px;
+        margin: 12px 0 4px;
+    }
+
+    #root {
+        border-inline: none;
+    }
+
+    /* Tabs scroll sideways rather than wrapping into a tall block. */
+    .app-tabs {
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .app-tabs__tab {
+        padding: 6px 10px;
+        flex: 0 0 auto;
+    }
+
+    /* Wide tables scroll sideways inside the page instead of widening it. */
+    .history__models {
+        display: block;
+        overflow-x: auto;
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .history__models th,
+    .history__models td {
+        white-space: nowrap;
+    }
+
+    .stats {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    }
+
+    .stat__value {
+        font-size: 17px;
+    }
+
+    .bars__row {
+        grid-template-columns: 80px 1fr 40px;
+    }
+
+    .play-bar {
+        gap: 6px;
+        padding: 6px;
+    }
+}
+
+/* Bigger tap targets on touch screens. */
+@media (pointer: coarse) {
+    .app-tabs__tab,
+    select {
+        min-height: 40px;
+    }
+}

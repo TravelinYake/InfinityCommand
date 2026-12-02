@@ -1,0 +1,197 @@
+.fireteam {
+    margin-bottom: 8px;
+    text-align: left;
+    border: 1px solid #334155;
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 6px 8px;
+    background-color: #0f172a;
+    color: #cbd5e1;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.fireteam--valid {
+    border-left-color: #22c55e;
+}
+
+.fireteam--invalid {
+    border-left-color: #ef4444;
+}
+
+.fireteam__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.fireteam__title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #f1f5f9;
+}
+
+.fireteam__status {
+    margin-left: 8px;
+    font-weight: normal;
+    font-size: 12px;
+}
+
+.fireteam--valid .fireteam__status {
+    color: #4ade80;
+}
+
+.fireteam--invalid .fireteam__status {
+    color: #f87171;
+}
+
+.fireteam__controls {
+    display: flex;
+    gap: 6px;
+}
+
+.fireteam__controls select,
+.fireteam__controls button {
+    font-size: 12px;
+    padding: 1px 6px;
+}
+
+.fireteam__identity {
+    color: #7dd3fc;
+    margin-top: 2px;
+}
+
+.fireteam__members {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.fireteam__problem {
+    color: #fca5a5;
+    margin-top: 2px;
+}
+
+.fireteam__problem::before {
+    content: "• ";
+}
+
+.fireteam__note {
+    color: #94a3b8;
+    font-style: italic;
+    margin-top: 2px;
+}
+
+.army-limits {
+    color: #fca5a5;
+    font-size: 13px;
+    text-align: left;
+    margin: 4px 0;
+}
+
+/* Drag and drop */
+.unit-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.unit-drag {
+    cursor: grab;
+    border-radius: 6px;
+}
+
+.unit-drag.is-dragging {
+    opacity: 0.4;
+}
+
+.unit-included {
+    margin-left: 24px;
+}
+
+.drop-active {
+    outline: 2px dashed #38bdf8;
+    outline-offset: 2px;
+    background-color: rgba(56, 189, 248, 0.08);
+}
+
+.new-fireteam-zone,
+.free-zone-hint {
+    border: 2px dashed #475569;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+    color: #94a3b8;
+    font-size: 13px;
+    text-align: center;
+}
+
+.unit-grid.drop-active {
+    border-radius: 6px;
+}
+
+/* Pointer dragging (mouse, touch and pen). */
+.unit-drag {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+}
+
+.unit-drag > .unit-card {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The grip: touch and pen drag from here (the rest of the card scrolls the page). */
+.drag-grip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    flex: 0 0 24px;
+    border-radius: 6px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #64748b;
+    font-size: 18px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.drag-grip:hover {
+    color: #cbd5e1;
+}
+
+/* Bigger grip for fingers on small screens. */
+@media (pointer: coarse) {
+    .drag-grip {
+        width: 36px;
+        flex-basis: 36px;
+        font-size: 22px;
+    }
+}
+
+/* The label that follows the pointer while dragging. */
+.drag-ghost {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    transform: translate(12px, -50%);
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #0ea5e9;
+    color: #0f172a;
+    font-weight: 600;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+}
+
+body.is-dragging-card {
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grabbing;
+}

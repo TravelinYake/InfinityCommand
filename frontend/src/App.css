@@ -1,0 +1,18 @@
+body {
+    background: linear-gradient( 135deg, #0f172a 0%, #111827 50%, #052e16 100% );
+    color: white;
+}
+
+.sidebar {
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(10px);
+}
+
+.card {
+    transition: all 0.3s ease;
+}
+
+    .card:hover {
+        transform: translateY(-4px);
+        border-color: #3b82f6;
+    }
