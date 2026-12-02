@@ -252,7 +252,8 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
     const bonus = fireteamLevel ? fireteamBonus(fireteamLevel) : undefined;
     const bonusTitle = fireteamLevel ? `Fireteam bonus (Purity ${fireteamLevel})` : "";
     const down = !!play && isDown(unit);
-    const states = play ? activeStates(unit) : [];
+    // The deception states (Camouflaged, Holoecho...) show as labels by the name instead.
+    const states = play ? activeStates(unit).filter(s => !(DECEPTION_STATES as readonly string[]).includes(s.key)) : [];
     return (
         <div className={`unit-card${down ? " unit-card--down" : ""}${play ? DECEPTION_STATES.filter(k => unit[k]).map(k => ` unit-card--${k}`).join("") : ""}`}>
             <div className="unit-card__main">
@@ -273,9 +274,13 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                         {unit.stats?.type && ` - ${unit.stats.type}`}
                         {unit.isLieutenant && <span className="unit-card__badge">LT</span>}
                         {play?.isLeader && <span className="unit-card__badge unit-card__badge--leader">Leader</span>}
-                        {play && DECEPTION_STATES.filter(k => unit[k]).map(k => (
-                            <span key={k} className={`state-label state-label--${k}`}>{DECEPTION_LABEL[k]}</span>
-                        ))}
+                        {play && DECEPTION_STATES.some(k => unit[k]) && (
+                            <span className="state-labels">
+                                {DECEPTION_STATES.filter(k => unit[k]).map(k => (
+                                    <span key={k} className={`state-label state-label--${k}`}>{DECEPTION_LABEL[k]}</span>
+                                ))}
+                            </span>
+                        )}
                     </span>
                     <span className="unit-card__cost">
                         {unit.points} pts{unit.swc > 0 && ` · ${unit.swc} SWC`}

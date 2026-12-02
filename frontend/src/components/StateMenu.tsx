@@ -9,7 +9,7 @@ interface Props {
     onChange: (state: TrooperState, on: boolean) => void;
 }
 
-/** The "⋯" button on a card in play mode: a menu of trooper states to switch on and off. */
+/** The "States" button on a card in play mode: a menu of trooper states to switch on and off. */
 export function StateMenu({ unit, onChange }: Props) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function StateMenu({ unit, onChange }: Props) {
                 title="Trooper states"
                 onClick={() => setOpen(o => !o)}
             >
-                ⋯
+                States ▾
             </button>
             {open && (
                 <div className="state-menu__list" role="menu">

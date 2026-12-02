@@ -252,19 +252,21 @@
  * by the name. Several states at once layer their patterns (camouflage on top).
  */
 
-/* Camouflaged: woodland camouflage blotches. */
+/* Camouflaged: a dense camouflage of vibrant greens. */
 .unit-card--camouflaged {
-    background-color: #24331f;
+    background-color: #14532d;
     background-image:
-        radial-gradient(ellipse 40px 24px at 10% 28%, #4f6630 60%, transparent 62%),
-        radial-gradient(ellipse 32px 20px at 36% 74%, #6b5230 60%, transparent 62%),
-        radial-gradient(ellipse 46px 22px at 64% 20%, #172214 60%, transparent 62%),
-        radial-gradient(ellipse 28px 18px at 86% 66%, #5f7a3a 60%, transparent 62%),
-        radial-gradient(ellipse 36px 16px at 50% 46%, #33452a 60%, transparent 62%),
-        radial-gradient(ellipse 24px 32px at 94% 16%, #6b5230 60%, transparent 62%),
-        radial-gradient(ellipse 30px 14px at 22% 92%, #172214 60%, transparent 62%);
-    background-size: 200px 110px;
-    border: 2px solid #84a35a;
+        radial-gradient(ellipse 22px 13px at 8% 22%, #22c55e 60%, transparent 63%),
+        radial-gradient(ellipse 17px 11px at 30% 70%, #4ade80 60%, transparent 63%),
+        radial-gradient(ellipse 25px 12px at 56% 18%, #166534 60%, transparent 63%),
+        radial-gradient(ellipse 15px 10px at 80% 62%, #22c55e 60%, transparent 63%),
+        radial-gradient(ellipse 20px 9px at 46% 48%, #15803d 60%, transparent 63%),
+        radial-gradient(ellipse 13px 18px at 94% 14%, #4ade80 60%, transparent 63%),
+        radial-gradient(ellipse 18px 9px at 18% 92%, #166534 60%, transparent 63%),
+        radial-gradient(ellipse 14px 10px at 68% 88%, #16a34a 60%, transparent 63%),
+        radial-gradient(ellipse 12px 8px at 4% 60%, #15803d 60%, transparent 63%);
+    background-size: 110px 60px;
+    border: 2px solid #4ade80;
 }
 
 /* The card's text sits on a dark panel so it stays readable on the camouflage. */
@@ -316,10 +318,27 @@
     .unit-card--holomask { animation: none; }
 }
 
+/*
+ * The name row: logo, name, badges, then the state labels on the right of the name. The name wraps
+ * in its own space, so the labels never drop below it.
+ */
+.unit-card__name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.state-labels {
+    flex: none;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-left: 6px;
+}
+
 /* The state labels beside the name. */
 .state-label {
     display: inline-block;
-    margin-left: 6px;
     padding: 1px 6px;
     border-radius: 3px;
     font-size: 10px;
@@ -330,7 +349,7 @@
     color: #0c1a14;
 }
 
-.state-label--camouflaged { background: #84a35a; }
+.state-label--camouflaged { background: #4ade80; }
 .state-label--holoecho { background: #22d3ee; }
 .state-label--holomask { background: linear-gradient(90deg, #f472b6, #a78bfa, #22d3ee); }
 .state-label--impersonation { background: #c084fc; }
