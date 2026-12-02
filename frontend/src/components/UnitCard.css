@@ -154,3 +154,17 @@
     padding: 0 1px;
     white-space: nowrap;
 }
+
+/* Fireteam bonuses: skills and stats added by the team's purity. */
+.unit-card__bonus {
+    color: #4ade80;
+    font-weight: 600;
+}
+
+.unit-stats__cell--bonus {
+    border-color: #16a34a;
+}
+
+.unit-stats__cell--bonus .unit-stats__value {
+    color: #4ade80;
+}

@@ -818,6 +818,9 @@ body {
     right: 8px;
     top: 50%;
     transform: translateY(-50%);
+    /* The transform makes this its own layer, so it needs to sit above the sticky play bar (10)
+       and group headers (9), or the open menu is drawn underneath them. */
+    z-index: 60;
 }
 
 .app-header h1 {

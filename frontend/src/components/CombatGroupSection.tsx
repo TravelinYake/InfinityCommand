@@ -63,6 +63,8 @@ interface Props {
     draggingGroupKey: string | null;
     /** During a game, models can be dragged here from other combat groups. */
     crossGroup?: boolean;
+    /** Fireteam level (purity) of each member of a valid fireteam, by unit id: its bonuses show on the card. */
+    fireteamLevels?: Map<string, number>;
     /** The drop spot under the pointer that would accept the dragged card (see spotKey). */
     hoverKey: string | null;
     /** Start dragging a card; `fromGrip` when pressed on its grip (touch and pen drag only from there). */
@@ -175,7 +177,7 @@ export function CombatGroupSection(props: Props) {
         if (casualties) {
             return (
                 <div key={unit.id} className="unit-stack">
-                    <UnitCard unit={unit} play={playControls(unit)} attach={attachFor(unit)} />
+                    <UnitCard unit={unit} play={playControls(unit)} attach={attachFor(unit)} fireteamLevel={props.fireteamLevels?.get(unit.id)} />
                     {included}
                 </div>
             );
@@ -196,7 +198,7 @@ export function CombatGroupSection(props: Props) {
                     >
                         ⠿
                     </span>
-                    <UnitCard unit={unit} play={playControls(unit)} attach={attachFor(unit)} />
+                    <UnitCard unit={unit} play={playControls(unit)} attach={attachFor(unit)} fireteamLevel={props.fireteamLevels?.get(unit.id)} />
                 </div>
                 {included}
             </div>

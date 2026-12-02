@@ -1,3 +1,4 @@
+import { fireteamBonus } from "../fireteams/bonuses";
 import type { Unit } from "../types/Army";
 import "./UnitCard.css";
 import { OrderTokens } from "./OrderTokens";
@@ -83,13 +84,22 @@ function AroControls({ aro, canAct }: { aro: NonNullable<PlayControls["aro"]>; c
     );
 }
 
-function Row({ label, items }: { label: string; items?: string[] }) {
-    if (!items || items.length === 0) {
+function Row({ label, items, bonus = [], bonusTitle }: { label: string; items?: string[]; bonus?: string[]; bonusTitle?: string }) {
+    const own = items ?? [];
+    // A bonus the model already has on its own isn't repeated.
+    const added = bonus.filter(b => !own.some(i => i.toLowerCase() === b.toLowerCase()));
+    if (own.length === 0 && added.length === 0) {
         return null;
     }
     return (
         <div className="unit-card__row">
-            <span className="unit-card__label">{label}</span> {items.join(", ")}
+            <span className="unit-card__label">{label}</span> {own.join(", ")}
+            {added.map((b, i) => (
+                <span key={b}>
+                    {own.length > 0 || i > 0 ? ", " : ""}
+                    <span className="unit-card__bonus" title={bonusTitle}>{b}</span>
+                </span>
+            ))}
         </div>
     );
 }
@@ -192,16 +202,21 @@ function AttachChoice({ attach }: { attach: AttachControls }) {
 }
 
 /** The profile's characteristics in one compact row, like the printed profile. */
-function StatLine({ stats }: { stats: NonNullable<Unit["stats"]> }) {
+function StatLine({ stats, bonus }: { stats: NonNullable<Unit["stats"]>; bonus?: { bs: number; title: string } }) {
+    const bsUp = !!bonus && bonus.bs > 0;
     const cells: [string, string | number][] = [
         ["MOV", stats.mov ? `${stats.mov[0]}-${stats.mov[1]}` : "–"],
-        ["CC", stats.cc], ["BS", stats.bs], ["PH", stats.ph], ["WIP", stats.wip],
+        ["CC", stats.cc], ["BS", stats.bs + (bsUp ? bonus.bs : 0)], ["PH", stats.ph], ["WIP", stats.wip],
         ["ARM", stats.arm], ["BTS", stats.bts], [stats.str ? "STR" : "VITA", stats.w], ["S", stats.s],
     ];
     return (
         <div className="unit-stats" aria-label="Characteristics">
             {cells.map(([k, v]) => (
-                <span key={k} className="unit-stats__cell">
+                <span
+                    key={k}
+                    className={`unit-stats__cell${k === "BS" && bsUp ? " unit-stats__cell--bonus" : ""}`}
+                    title={k === "BS" && bsUp ? `${bonus.title}: +${bonus.bs} BS when declaring a BS Attack` : undefined}
+                >
                     <span className="unit-stats__key">{k}</span>
                     <span className="unit-stats__value">{v}</span>
                 </span>
@@ -210,7 +225,9 @@ function StatLine({ stats }: { stats: NonNullable<Unit["stats"]> }) {
     );
 }
 
-export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayControls; attach?: AttachControls }) {
+export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; play?: PlayControls; attach?: AttachControls; fireteamLevel?: number }) {
+    const bonus = fireteamLevel ? fireteamBonus(fireteamLevel) : undefined;
+    const bonusTitle = fireteamLevel ? `Fireteam bonus (Purity ${fireteamLevel})` : "";
     const down = !!play && isDown(unit);
     const states = play ? activeStates(unit) : [];
     return (
@@ -229,7 +246,7 @@ export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayContro
                     </span>
                 </div>
 
-                {unit.stats && <StatLine stats={unit.stats} />}
+                {unit.stats && <StatLine stats={unit.stats} bonus={bonus && { bs: bonus.bs, title: bonusTitle }} />}
 
                 {attach && <AttachChoice attach={attach} />}
 
@@ -244,7 +261,7 @@ export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayContro
                 )}
 
                 <Row label="Weapons" items={unit.weapons} />
-                <Row label="Skills" items={unit.skills} />
+                <Row label="Skills" items={unit.skills} bonus={bonus?.skills} bonusTitle={bonusTitle} />
                 <Row label="Equipment" items={unit.equipment} />
                 <Row label="Spec Ops" items={unit.customizationLabels} />
 

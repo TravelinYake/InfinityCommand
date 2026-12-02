@@ -10,11 +10,11 @@ import type { MoveTarget } from "./fireteams/dropRules";
 import { usePointerDrag } from "./dnd/usePointerDrag";
 import { fireteamLabel } from "./components/FireteamPanel";
 import type { NumberedFireteam } from "./components/FireteamPanel";
-import { checkArmyLimits, checkFireteam, fireteamName } from "./fireteams/fireteamRules";
+import { checkArmyLimits, checkFireteam, fireteamName, purityLevel } from "./fireteams/fireteamRules";
 import type { Fireteam, FireteamCheck } from "./fireteams/fireteamRules";
 
 import { PlayBar } from "./components/PlayBar";
-import { clearStates, setUnitState, startingStates, stateAvailable } from "./play/states";
+import { clearStates, isDown, setUnitState, startingStates, stateAvailable } from "./play/states";
 import { applyAttachments, attachServant, attachmentsOf } from "./play/servants";
 import { buildBattleRecord, loadHistory, saveHistory } from "./state/history";
 import type { BattleRecord } from "./state/history";
@@ -349,12 +349,28 @@ function App() {
         return checks;
     }, [army, armyData, fireteams]);
     /** Fireteams named for display ("Core · Pure · Celestial Guard"); identical names get " 2", " 3"... */
+    /**
+     * The members that count towards a fireteam's purity: not Unconscious, Dead or otherwise down,
+     * so the purity (and its bonuses) drops as members are knocked out, and comes back when they recover.
+     */
+    const contributing = (ft: Fireteam) => ft.memberIds
+        .map(id => army?.units.find(u => u.id === id))
+        .filter((u): u is Unit => !!u && !isDown(u));
+
+    /** Each contributing member's Fireteam level (purity), for valid fireteams with two or more of them: its bonuses show on its card. */
+    const fireteamLevels = new Map<string, number>();
+    for (const ft of fireteams) {
+        const check = fireteamChecks.get(ft.id);
+        const members = contributing(ft);
+        if (!check?.valid || members.length < 2) continue;
+        const level = purityLevel(members, armyData?.fireteamChart, check.teamName);
+        for (const m of members) fireteamLevels.set(m.id, level);
+    }
+
     const namedFireteams: NumberedFireteam[] = (() => {
         const named = fireteams.map(ft => ({
             ...ft,
-            label: fireteamName(ft, fireteamChecks.get(ft.id), ft.memberIds
-                .map(id => army?.units.find(u => u.id === id))
-                .filter((u): u is Unit => !!u), armyData?.fireteamChart),
+            label: fireteamName(ft, fireteamChecks.get(ft.id), contributing(ft), armyData?.fireteamChart),
         }));
         const seen = new Map<string, number>();
         const total = (label: string) => named.filter(n => n.label === label).length;
@@ -669,6 +685,7 @@ function App() {
                     dragging={dragging}
                     draggingGroupKey={dragging ? groupKey(dragging) : null}
                     crossGroup={!!game}
+                    fireteamLevels={fireteamLevels}
                     hoverKey={drag?.hoverKey ?? null}
                     onPointerDragStart={startDrag}
                     onTypeChange={setFireteamType}
