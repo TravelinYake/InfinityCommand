@@ -11,10 +11,10 @@ import type { GameEvent } from "../play/events";
 export const STORAGE_KEY = "infinity-command:state:v1";
 
 /** Trooper states that change during play: only the ones switched on are stored. */
-export type SavedTrooperState = Partial<Record<TrooperState | "killedWithController", boolean>>;
+export type SavedTrooperState = Partial<Record<TrooperState | "killedWithController" | "wasLieutenant" | "promoted", boolean>>;
 
 /** Every saved flag: the states in the menu, plus whether a peripheral died with its controller. */
-const SAVED_KEYS = [...TROOPER_STATES.map(s => s.key), "killedWithController"] as const;
+const SAVED_KEYS = [...TROOPER_STATES.map(s => s.key), "killedWithController", "wasLieutenant", "promoted"] as const;
 
 /**
  * What survives a page reload. The army itself is not stored: it's decoded again from `code`, so a
@@ -122,6 +122,10 @@ export function applyTrooperStates(units: Unit[], states: Record<string, SavedTr
         const saved = states[u.id];
         if (!saved) return u;
         const known = SAVED_KEYS.filter(k => saved[k]).map(k => [k, true]);
-        return { ...u, ...Object.fromEntries(known) };
+        const next: Unit = { ...u, ...Object.fromEntries(known) };
+        // A Chain of Command trooper took over as Lieutenant during the game.
+        if (next.wasLieutenant) next.isLieutenant = false;
+        if (next.promoted) next.isLieutenant = true;
+        return next;
     });
 }

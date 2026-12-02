@@ -17,13 +17,15 @@ interface Props {
     lossOfLieutenant?: boolean;
     /** The Lieutenant is down with no Chain of Command to take over: Loss of Lieutenant next turn. */
     lossOfLieutenantNext?: boolean;
+    /** The Lieutenant is down but this Chain of Command trooper will take over at the start of next turn. */
+    successor?: string;
     /** Undo the last order (active) or ARO (reactive) of this turn; undefined when there's none. */
     onUndoLast?: () => void;
     onEndGame: () => void;
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, lossOfLieutenant, lossOfLieutenantNext }: Props) {
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, lossOfLieutenant, lossOfLieutenantNext, successor }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -63,6 +65,11 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
             {!lossOfLieutenant && lossOfLieutenantNext && (
                 <span className="lol-marker" title="Your Lieutenant is down and no Chain of Command trooper is able to take over. If that's still so at the start of next turn, the army is in Loss of Lieutenant.">
                     LT down: Loss of Lieutenant next turn
+                </span>
+            )}
+            {!lossOfLieutenantNext && successor && (
+                <span className="lol-marker lol-marker--ok" title="Your Lieutenant is down. At the start of next turn this Chain of Command trooper becomes the Lieutenant, so there's no Loss of Lieutenant.">
+                    LT down: {successor} takes over next turn
                 </span>
             )}
 

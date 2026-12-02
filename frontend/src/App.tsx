@@ -34,7 +34,7 @@ import {
 } from "./play/orders";
 import type { OrderLogEntry, OrderSource } from "./play/orders";
 import { AroLog, OrderLog } from "./components/OrderLog";
-import { lossOfLieutenant, lossOfLieutenantIrregulars, regularOrders } from "./play/lieutenant";
+import { activeChainOfCommand, lieutenantDown, lieutenantOf, lossOfLieutenant, lossOfLieutenantIrregulars, promoteChainOfCommand, regularOrders, restoreLieutenant } from "./play/lieutenant";
 import { applyGroupMoves, groupMovesOf, moveToGroup, revertGroupMoves } from "./play/groupMoves";
 import { applyTrooperStates, clearSavedState, loadSavedState, saveState, trooperStatesOf } from "./state/persistence";
 import type { SavedGame } from "./state/persistence";
@@ -157,8 +157,9 @@ function App() {
         const setup = normalizeSetup(chosen);
         const phase = firstPhaseOf(setup);
         setSettingUp(false);
-        // Troopers that can deploy off the board start that way (untick them as they come on).
-        const units = startingStates(army.units);
+        // Troopers that can deploy off the board start that way (untick them as they come on). A Lieutenant
+        // starting off the board counts as down, so a Chain of Command trooper may take over straight away.
+        const units = promoteChainOfCommand(startingStates(army.units));
         setArmy({ ...army, units });
         const first = ordersForTurn(units);
         setGame({
@@ -177,7 +178,10 @@ function App() {
         if (!army) return;
         // Each turn starts in the same phase as the first (active if you go first, reactive if second).
         // A Lieutenant down at the start of the turn, with no Chain of Command to take over, means Loss of Lieutenant.
-        setGame(g => g && { ...g, turn: g.turn + 1, phase: g.firstPhase, ...ordersForTurn(army.units) });
+        // A Lieutenant down at the start of the turn is replaced by a Chain of Command trooper if one is in action.
+        const units = promoteChainOfCommand(army.units);
+        if (units !== army.units) setArmy({ ...army, units });
+        setGame(g => g && { ...g, turn: g.turn + 1, phase: g.firstPhase, ...ordersForTurn(units) });
     };
     /**
      * Switch between the active and reactive turn. Until anything has happened in turn 1, this also
@@ -213,7 +217,7 @@ function App() {
         setGame(null);
         setArmy(a => a && {
             ...a,
-            units: revertGroupMoves(a.units).map(u => ({ ...clearStates(u), ordersSpent: 0 })),
+            units: revertGroupMoves(a.units).map(u => ({ ...clearStates(restoreLieutenant(u)), ordersSpent: 0 })),
         });
     };
     /** Attach a G: Servant to a Doctor or Engineer (it leaves any fireteam), or detach it. */
@@ -662,6 +666,10 @@ function App() {
                     onNextTurn={nextTurn}
                     lossOfLieutenant={!!game.lossOfLieutenant}
                     lossOfLieutenantNext={lossOfLieutenant(army?.units ?? [])}
+                    successor={(() => {
+                        const lt = lieutenantOf(army?.units ?? []);
+                        return lt && lieutenantDown(lt) ? activeChainOfCommand(army?.units ?? [])?.name : undefined;
+                    })()}
                     onUndoLast={undoLast}
                     onEndGame={endGame}
                 />

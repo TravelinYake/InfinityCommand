@@ -32,6 +32,31 @@ export const activeChainOfCommand = (units: Unit[]) =>
     units.find(u => !u.isLieutenant && hasSkill(u, "Chain of Command") && !isDown(u));
 
 /**
+ * At the start of a turn: if the Lieutenant is down and a Chain of Command trooper is in action, that
+ * trooper becomes the Lieutenant (and the army is not in Loss of Lieutenant). Returns the same array
+ * when nothing changes.
+ */
+export function promoteChainOfCommand(units: Unit[]): Unit[] {
+    const lt = lieutenantOf(units);
+    if (!lt || !lieutenantDown(lt)) return units;
+    const next = activeChainOfCommand(units);
+    if (!next) return units;
+    return units.map(u => {
+        if (u.id === lt.id) return { ...u, isLieutenant: false, promoted: false, ...(!lt.promoted && { wasLieutenant: true }) };
+        if (u.id === next.id) return { ...u, isLieutenant: true, promoted: true };
+        return u;
+    });
+}
+
+/** After the game: the list's own Lieutenant is the Lieutenant again. */
+export function restoreLieutenant(unit: Unit): Unit {
+    if (!unit.wasLieutenant && !unit.promoted) return unit;
+    const { wasLieutenant, promoted: _p, ...rest } = unit;
+    void _p;
+    return { ...rest, isLieutenant: !!wasLieutenant };
+}
+
+/**
  * The army is in Loss of Lieutenant: its Lieutenant is down and no Chain of Command trooper can step in.
  * Worked out at the start of each turn (it's the turn after the Lieutenant went down that's affected).
  */

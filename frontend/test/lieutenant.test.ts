@@ -1,5 +1,6 @@
 import { generateOrders, revertToRegular } from "../src/play/orders";
-import { hasInspiringLeadership, lossOfLieutenant, lossOfLieutenantIrregulars } from "../src/play/lieutenant";
+import { hasInspiringLeadership, lossOfLieutenant, lossOfLieutenantIrregulars, promoteChainOfCommand, restoreLieutenant } from "../src/play/lieutenant";
+import { applyTrooperStates, trooperStatesOf } from "../src/state/persistence";
 import type { Unit } from "../src/types/Army";
 
 let failed = 0;
@@ -40,5 +41,31 @@ const coc = unit("c", 2, [{ type: "REGULAR", total: 1 }], { skills: ["Chain of C
 check("Active Chain of Command trooper: no Loss of Lieutenant", !lossOfLieutenant([lt({ killed: true }), coc]));
 check("Chain of Command trooper also down: Loss of Lieutenant", lossOfLieutenant([lt({ killed: true }), { ...coc, unconscious: true }]));
 check("No Lieutenant in the list: no marker", !lossOfLieutenant([irregular("a", 1)]));
+
+// Chain of Command takes over.
+{
+    const listLt = lt({ killed: true });
+    const c = unit("c", 2, [{ type: "REGULAR", total: 1 }], { skills: ["Chain of Command"] });
+    const c2 = unit("c2", 2, [{ type: "REGULAR", total: 1 }], { skills: ["Chain of Command"] });
+    const before = [listLt, c, c2, regular("r", 1)];
+    check("LT down, Chain of Command up: not Loss of Lieutenant", !lossOfLieutenant(before));
+    const after = promoteChainOfCommand(before);
+    const newLt = after.find(u => u.id === "c")!, oldLt = after.find(u => u.id === "lt")!;
+    check("Chain of Command trooper becomes the Lieutenant", newLt.isLieutenant === true && newLt.promoted === true && oldLt.isLieutenant === false && oldLt.wasLieutenant === true);
+    const o = generateOrders(after);
+    check("...and gets the Lieutenant order, the Regulars stay Regular", o.personal.c?.LIEUTENANT?.total === 1 && o.pools["g1"]?.total === 1 && o.pools["g2"]?.total === 2 && !o.personal.r, JSON.stringify(o));
+    check("Nothing changes while the LT is fine", promoteChainOfCommand([lt(), c]).length === 2 && promoteChainOfCommand([lt(), c])[1] === c);
+    const revived = generateOrders(after.map(u => (u.id === "lt" ? { ...u, killed: false } : u)));
+    check("The old LT, if revived, has no Lieutenant order", !revived.personal.lt?.LIEUTENANT && revived.personal.c?.LIEUTENANT?.total === 1);
+    // The new LT goes down too: the next Chain of Command trooper takes over.
+    const third = promoteChainOfCommand(after.map(u => (u.id === "c" ? { ...u, unconscious: true } : u)));
+    check("Second Chain of Command takes over from the first", third.find(u => u.id === "c2")!.isLieutenant === true && third.find(u => u.id === "c")!.isLieutenant === false && !third.find(u => u.id === "c")!.wasLieutenant);
+    check("No one left: Loss of Lieutenant", lossOfLieutenant(third.map(u => (u.id === "c2" ? { ...u, killed: true } : u))));
+    // Saved and restored, then the game ends.
+    const restored = applyTrooperStates([lt(), c, c2], trooperStatesOf(after));
+    check("Survives a reload", restored[1].isLieutenant === true && restored[0].isLieutenant === false);
+    const ended = after.map(restoreLieutenant);
+    check("After the game the list's LT is the LT again", ended[0].isLieutenant === true && ended[1].isLieutenant === false && !ended[1].promoted);
+}
 
 process.exit(failed ? 1 : 0);

@@ -933,3 +933,9 @@ body {
     border-color: #b45309;
     color: #fbbf24;
 }
+
+.lol-marker--ok {
+    border-color: #15803d;
+    background: rgba(21, 128, 61, 0.2);
+    color: #86efac;
+}

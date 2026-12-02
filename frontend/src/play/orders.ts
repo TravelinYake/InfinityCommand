@@ -68,7 +68,11 @@ export function generateOrders(units: Unit[], opts: { lossOfLieutenant?: boolean
     for (const unit of units) {
         const pool = (result.pools[groupKey(unit)] ??= { total: 0, spent: 0 });
         if (!givesOrders(unit)) continue;
-        for (const order of unit.orders ?? []) {
+        // A Chain of Command trooper who took over as Lieutenant gets the Lieutenant order.
+        const orders = unit.promoted && unit.isLieutenant ? [...(unit.orders ?? []), { type: "LIEUTENANT", total: 1 }] : unit.orders ?? [];
+        for (const order of orders) {
+            // A replaced Lieutenant no longer has one.
+            if (order.type === "LIEUTENANT" && !unit.isLieutenant) continue;
             // In Loss of Lieutenant the whole army is Irregular, except Warhorse troopers.
             const type: OrderType = order.type === "REGULAR" && opts.lossOfLieutenant && !hasWarhorse(unit)
                 ? "IRREGULAR" : order.type as OrderType;

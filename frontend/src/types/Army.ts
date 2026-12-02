@@ -68,6 +68,10 @@ export interface Unit {
     holoecho?: boolean;
     /** A peripheral marked dead because its controller died (it comes back if the controller does). */
     killedWithController?: boolean;
+    /** The list's own Lieutenant, replaced during the game by a Chain of Command trooper. */
+    wasLieutenant?: boolean;
+    /** A Chain of Command trooper who took over as Lieutenant during the game. */
+    promoted?: boolean;
     /** Moved to another combat group during a game: the group it started in (e.g. "g1"). */
     homeGroup?: string;
     /** A G: Servant attached by the player to a Doctor or Engineer (that model's id). */
