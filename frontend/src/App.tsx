@@ -518,7 +518,7 @@ function App() {
                     onSelect={setTab}
                     pages={[
                         { key: "command", label: `Command Panel${game ? " (game in progress)" : ""}` },
-                        { key: "history", label: `Battle History (${battles.length})` },
+                        { key: "history", label: "Battle History" },
                         { key: "analytics", label: "Analytics" },
                     ]}
                 />
@@ -534,6 +534,8 @@ function App() {
                     onDelete={ids => updateBattles(battles.filter(b => !ids.includes(b.id)))}
                 />
             ) : (<>
+            <h2 className="page-title">Command Panel</h2>
+
             {!game && (!army || reimporting) && (
                 <div className="import-box">
                     <textarea
@@ -584,7 +586,6 @@ function App() {
                     )}
                 </div>
             )}
-            <h2>Command Panel</h2>
 
             {army && !game && !settingUp && (
                 <div className="play-start">

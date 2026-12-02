@@ -802,12 +802,21 @@ body {
     margin-right: 2px;
 }
 
-/* Title with the ☰ page menu right beside it. */
+/* Title centred, with the ☰ page menu at the far right of the screen. */
 .app-header {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    /* Room for the button, so a long title never runs under it. */
+    padding: 0 52px;
+}
+
+.app-header .app-menu {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 .app-header h1 {
@@ -890,4 +899,8 @@ body {
         width: 38px;
         height: 38px;
     }
+}
+
+.page-title {
+    margin: 4px 0 8px;
 }
