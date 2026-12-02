@@ -63,6 +63,9 @@ export function OrderLog({ turn, log, events, units, fireteams, onUndo }: Props)
         const left = e.leftFireteamId
             ? ` (left ${fireteamLabel(fireteams.find(f => f.id === e.leftFireteamId))})`
             : "";
+        if (e.coordinated) {
+            return `Coordinated Order (group ${e.groupKey.slice(1)} pool + 1 Command Token), Spearhead ${name(e.unitId)}: ${e.activatedIds.map(name).join(", ")}`;
+        }
         if (e.fireteamId) {
             const ft = fireteams.find(f => f.id === e.fireteamId);
             return `${source} → ${fireteamLabel(ft)} led by ${name(e.unitId)}: ${e.activatedIds.map(name).join(", ")}`;

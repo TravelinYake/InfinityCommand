@@ -132,6 +132,8 @@ export interface OrderLogEntry {
     activatedIds: string[];
     /** The token was burned (discarded without activating anyone), e.g. an Impetuous order not used. */
     burned?: boolean;
+    /** A Coordinated Order (it also cost a Command Token); `unitId` is the Spearhead. */
+    coordinated?: boolean;
     /** When it was given (ms since 1970), to place game events among the orders. Missing on older games. */
     at?: number;
 }

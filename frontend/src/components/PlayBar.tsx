@@ -13,6 +13,8 @@ interface Props {
     onScoreChange: (score: Score) => void;
     opponentFaction?: string;
     onNextTurn: () => void;
+    /** Open the Coordinated Order dialog (active turn only). */
+    onCoordinated?: () => void;
     /** The army is in Loss of Lieutenant this turn. */
     lossOfLieutenant?: boolean;
     /** The Lieutenant is down with no Chain of Command to take over: Loss of Lieutenant next turn. */
@@ -28,7 +30,7 @@ interface Props {
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, onCoordinated, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -116,6 +118,17 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
                 <button type="button" onClick={() => onCommandTokensChange(Math.max(0, commandTokens - 1))} aria-label="Use a Command Token">−</button>
                 <span className="play-bar__command-count">{commandTokens}</span>
                 <button type="button" onClick={() => onCommandTokensChange(commandTokens + 1)} aria-label="Add a Command Token">+</button>
+                {onCoordinated && phase === "active" && (
+                    <button
+                        type="button"
+                        className="coordinated-button"
+                        onClick={onCoordinated}
+                        disabled={commandTokens < 1}
+                        title={commandTokens < 1 ? "No Command Tokens left" : "Spend a Command Token and a Regular order to activate up to 4 troopers of one combat group together"}
+                    >
+                        Coordinated Order
+                    </button>
+                )}
             </span>
 
             <span className="play-bar__actions">

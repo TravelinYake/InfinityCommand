@@ -34,6 +34,9 @@ import {
 } from "./play/orders";
 import type { OrderLogEntry, OrderSource } from "./play/orders";
 import { AroLog, OrderLog } from "./components/OrderLog";
+import { appointLieutenant, eligibleLieutenants } from "./play/lieutenant";
+import { NewLieutenantDialog } from "./components/NewLieutenantDialog";
+import { CoordinatedOrderDialog } from "./components/CoordinatedOrderDialog";
 import { activeChainOfCommand, chainOfCommandCandidates, lieutenantDown, lieutenantOf, lossOfLieutenant, lossOfLieutenantIrregulars, promoteChainOfCommand, restoreLieutenant } from "./play/lieutenant";
 import { applyGroupMoves, groupMovesOf, moveToGroup, revertGroupMoves } from "./play/groupMoves";
 import { applyTrooperStates, clearSavedState, loadSavedState, saveState, trooperStatesOf } from "./state/persistence";
@@ -174,14 +177,32 @@ function App() {
         });
     };
     /** A new active turn: count orders again from the troopers still able to give them. */
-    const nextTurn = () => {
+    /** Showing the "Appoint a new Lieutenant" dialog (at the end of a Loss of Lieutenant turn). */
+    const [appointing, setAppointing] = useState(false);
+    /**
+     * Start the next turn from these units. Each turn starts in the same phase as the first (active if you
+     * go first, reactive if second). A Lieutenant down at the start of the turn is replaced by a Chain of
+     * Command trooper if one is in action; otherwise the turn is in Loss of Lieutenant.
+     */
+    const startNextTurn = (from: Unit[]) => {
         if (!army) return;
-        // Each turn starts in the same phase as the first (active if you go first, reactive if second).
-        // A Lieutenant down at the start of the turn, with no Chain of Command to take over, means Loss of Lieutenant.
-        // A Lieutenant down at the start of the turn is replaced by a Chain of Command trooper if one is in action.
-        const units = promoteChainOfCommand(army.units, game?.successorId);
+        const units = promoteChainOfCommand(from, game?.successorId);
         if (units !== army.units) setArmy({ ...army, units });
         setGame(g => g && { ...g, turn: g.turn + 1, phase: g.firstPhase, ...ordersForTurn(units) });
+    };
+    const nextTurn = () => {
+        if (!army) return;
+        // At the end of a Loss of Lieutenant turn a new Lieutenant must be appointed first.
+        if (game?.lossOfLieutenant) {
+            setAppointing(true);
+            return;
+        }
+        startNextTurn(army.units);
+    };
+    const appointAndContinue = (unitId: string) => {
+        if (!army) return;
+        setAppointing(false);
+        startNextTurn(appointLieutenant(army.units, unitId));
     };
     /**
      * Switch between the active and reactive turn. Until anything has happened in turn 1, this also
@@ -356,10 +377,28 @@ function App() {
         };
         setGame({ ...game, log: [...game.log, entry] });
     };
+    /** Showing the Coordinated Order dialog. */
+    const [coordinating, setCoordinating] = useState(false);
+    /** Declare a Coordinated Order: 1 Command Token and 1 Regular order from the troopers' group pool. */
+    const declareCoordinated = (troopIds: string[], spearheadId: string) => {
+        setCoordinating(false);
+        const spearhead = army?.units.find(u => u.id === spearheadId);
+        if (!army || !game || !spearhead || game.commandTokens < 1 || troopIds.length < 2) return;
+        const key = groupKey(spearhead);
+        if (!hasToken(withSpent(game.orders, game.log, game.turn), "POOL", spearheadId, key)) return;
+        const total = game.commandTokens - 1;
+        const entry: OrderLogEntry = {
+            id: Math.max(0, ...game.log.map(e => e.id)) + 1,
+            turn: game.turn, source: "POOL", groupKey: key, unitId: spearheadId,
+            activatedIds: [spearheadId, ...troopIds.filter(id => id !== spearheadId)], at: Date.now(), coordinated: true,
+        };
+        setGame(withEvent({ ...game, commandTokens: total, log: [...game.log, entry] }, { kind: "tokens", delta: -1, total }));
+    };
     /** Remove an order from the log, giving its token back; a trooper it took out of a fireteam rejoins it. */
     const undoEntry = (entry: OrderLogEntry) => {
         if (!game) return;
-        setGame({ ...game, log: game.log.filter(e => e.id !== entry.id) });
+        // Undoing a Coordinated Order gives its Command Token back too.
+        setGame({ ...game, log: game.log.filter(e => e.id !== entry.id), ...(entry.coordinated && { commandTokens: game.commandTokens + 1 }) });
         if (entry.leftFireteamId) setFireteams(current => rejoinFireteam(current, entry.unitId, entry.leftFireteamId!));
     };
     /** Take back the most recent order of this kind spent from this trooper's own tokens this turn. */
@@ -661,6 +700,25 @@ function App() {
                 />
             )}
 
+            {game && army && coordinating && currentOrders && (
+                <CoordinatedOrderDialog
+                    units={army.units}
+                    fireteams={fireteams}
+                    current={currentOrders}
+                    onDeclare={declareCoordinated}
+                    onCancel={() => setCoordinating(false)}
+                />
+            )}
+
+            {game && army && appointing && (
+                <NewLieutenantDialog
+                    candidates={eligibleLieutenants(army.units)}
+                    onAppoint={appointAndContinue}
+                    onSkip={() => { setAppointing(false); startNextTurn(army.units); }}
+                    onCancel={() => setAppointing(false)}
+                />
+            )}
+
             {game && (
                 <PlayBar
                     turn={game.turn}
@@ -672,6 +730,7 @@ function App() {
                     opponentFaction={game.setup?.opponentFaction}
                     onScoreChange={setScore}
                     onNextTurn={nextTurn}
+                    onCoordinated={() => setCoordinating(true)}
                     lossOfLieutenant={!!game.lossOfLieutenant}
                     lossOfLieutenantNext={lossOfLieutenant(army?.units ?? [])}
                     successors={(() => {

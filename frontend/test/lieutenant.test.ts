@@ -1,4 +1,5 @@
 import { convertToRegular, generateOrders } from "../src/play/orders";
+import { appointLieutenant, eligibleLieutenants } from "../src/play/lieutenant";
 import { hasInspiringLeadership, lossOfLieutenant, lossOfLieutenantIrregulars, promoteChainOfCommand, restoreLieutenant } from "../src/play/lieutenant";
 import { applyTrooperStates, trooperStatesOf } from "../src/state/persistence";
 import type { Unit } from "../src/types/Army";
@@ -43,6 +44,28 @@ const coc = unit("c", 2, [{ type: "REGULAR", total: 1 }], { skills: ["Chain of C
 check("Active Chain of Command trooper: no Loss of Lieutenant", !lossOfLieutenant([lt({ killed: true }), coc]));
 check("Chain of Command trooper also down: Loss of Lieutenant", lossOfLieutenant([lt({ killed: true }), { ...coc, unconscious: true }]));
 check("No Lieutenant in the list: no marker", !lossOfLieutenant([irregular("a", 1)]));
+
+// Appointing a new Lieutenant after Loss of Lieutenant.
+{
+    const regular = (id: string, extra: Partial<Unit> = {}) => unit(id, 1, [{ type: "REGULAR", total: 1 }], extra);
+    const units = [
+        lt({ killed: true }),
+        regular("ok", { stats: { type: "HI" } as Unit["stats"] }),
+        regular("rem", { stats: { type: "REM" } as Unit["stats"] }),
+        irregular("irr", 1),
+        regular("down", { unconscious: true }),
+        regular("iso", { isolated: true }),
+        regular("off", { offBoard: true }),
+        regular("peri", { included: true, includedWith: "ok" }),
+    ];
+    const names = eligibleLieutenants(units).map(u => u.id).join();
+    check("Eligible: not Irregular, REM, down, Isolated, off the board or a peripheral", names === "ok", names);
+    const after = appointLieutenant(units, "ok");
+    check("Appointed trooper is the Lieutenant, with the Lieutenant order", after.find(u => u.id === "ok")!.isLieutenant === true
+        && generateOrders(after).personal.ok?.LIEUTENANT?.total === 1);
+    check("The army is out of Loss of Lieutenant", !lossOfLieutenant(after));
+    check("The old LT is remembered for after the game", after[0].wasLieutenant === true && after[0].isLieutenant === false);
+}
 check("Isolated LT counts as down", lossOfLieutenant([lt({ isolated: true })]));
 check("Isolated Chain of Command trooper can't take over", lossOfLieutenant([lt({ killed: true }), unit("c", 2, [{ type: "REGULAR", total: 1 }], { skills: ["Chain of Command"], isolated: true })]));
 

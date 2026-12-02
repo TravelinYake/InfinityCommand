@@ -46,12 +46,32 @@ export function promoteChainOfCommand(units: Unit[], preferredId?: string): Unit
     const lt = lieutenantOf(units);
     if (!lt || !lieutenantDown(lt)) return units;
     const next = activeChainOfCommand(units, preferredId);
-    if (!next) return units;
+    return next ? appointLieutenant(units, next.id) : units;
+}
+
+/**
+ * Make a trooper the Lieutenant (Chain of Command taking over, or appointing a new one after Loss of
+ * Lieutenant). The old Lieutenant stops being one; the list's own Lieutenant is remembered for after the game.
+ */
+export function appointLieutenant(units: Unit[], unitId: string): Unit[] {
+    const lt = lieutenantOf(units);
     return units.map(u => {
-        if (u.id === lt.id) return { ...u, isLieutenant: false, promoted: false, ...(!lt.promoted && { wasLieutenant: true }) };
-        if (u.id === next.id) return { ...u, isLieutenant: true, promoted: true };
+        if (u.id === unitId) return { ...u, isLieutenant: true, promoted: true };
+        if (lt && u.id === lt.id) return { ...u, isLieutenant: false, promoted: false, ...(!lt.promoted && { wasLieutenant: true }) };
         return u;
     });
+}
+
+/**
+ * Who can be appointed Lieutenant at the end of a Loss of Lieutenant turn: not a trooper whose profile is
+ * Irregular or a REM (the rules), and in this app also not one that's down, Isolated, not on the board,
+ * or a model that comes with another one.
+ */
+export function eligibleLieutenants(units: Unit[]): Unit[] {
+    return units.filter(u =>
+        !u.included && !isDown(u) && !u.isolated && !u.isLieutenant
+        && u.stats?.type !== "REM"
+        && !(u.orders ?? []).some(o => o.type === "IRREGULAR"));
 }
 
 /** After the game: the list's own Lieutenant is the Lieutenant again. */
