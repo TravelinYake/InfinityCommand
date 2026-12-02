@@ -28,6 +28,7 @@ export function decodeArmyCode(code: string, data: ArmyData): Army {
             slug: entry?.unit.slug, profileName: entry?.group.profiles[0]?.name, included: !!includedWith, includedWith,
             orders: (entry?.option.orders ?? []).map(o => ({ type: o.type, total: o.total })),
             stats: profileStats(entry?.group.profiles[0]),
+            logo: entry?.group.profiles[0]?.logo,
         });
         totalPoints += points;
         totalSwc += swc;

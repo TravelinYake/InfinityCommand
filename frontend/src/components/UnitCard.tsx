@@ -252,6 +252,17 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
             <div className="unit-card__main">
                 <div className="unit-card__header">
                     <span className="unit-card__name">
+                        {unit.logo && (
+                            <img
+                                className="unit-card__logo"
+                                src={unit.logo}
+                                alt=""
+                                width={28}
+                                height={28}
+                                loading="lazy"
+                                onError={e => { e.currentTarget.style.display = "none"; }}
+                            />
+                        )}
                         {unit.name}
                         {unit.stats?.type && ` - ${unit.stats.type}`}
                         {unit.isLieutenant && <span className="unit-card__badge">LT</span>}

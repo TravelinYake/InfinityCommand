@@ -33,6 +33,8 @@ export interface Unit {
     customizations?: unknown[];
     customizationLabels?: string[];
 
+    /** The unit's logo (an image address from the army data). */
+    logo?: string;
     weapons?: string[];
     skills?: string[];
     equipment?: string[];
