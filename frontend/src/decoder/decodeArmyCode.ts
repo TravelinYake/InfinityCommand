@@ -2,6 +2,7 @@ import type { Army, Unit } from "../types/Army";
 import { parseArmyCode } from "./armyCode";
 import { ArmyData, parseSwc, isLieutenantOption } from "../data/armyData";
 import type { ResolvedEntry } from "../data/armyData";
+import { profileStats } from "../data/stats";
 
 /** Raw parse, then resolve ids against the game data, then map to the app's Army model. */
 export function decodeArmyCode(code: string, data: ArmyData): Army {
@@ -26,6 +27,7 @@ export function decodeArmyCode(code: string, data: ArmyData): Army {
             ...(entry ? data.loadout(entry) : { weapons: [], skills: [], equipment: [] }),
             slug: entry?.unit.slug, profileName: entry?.group.profiles[0]?.name, included: !!includedWith, includedWith,
             orders: (entry?.option.orders ?? []).map(o => ({ type: o.type, total: o.total })),
+            stats: profileStats(entry?.group.profiles[0]),
         });
         totalPoints += points;
         totalSwc += swc;

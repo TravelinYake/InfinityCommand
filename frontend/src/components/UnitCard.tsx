@@ -191,6 +191,26 @@ function AttachChoice({ attach }: { attach: AttachControls }) {
     );
 }
 
+/** The profile's characteristics in one compact row, like the printed profile. */
+function StatLine({ stats }: { stats: NonNullable<Unit["stats"]> }) {
+    const cells: [string, string | number][] = [
+        ["MOV", stats.mov ? `${stats.mov[0]}-${stats.mov[1]}` : "–"],
+        ["CC", stats.cc], ["BS", stats.bs], ["PH", stats.ph], ["WIP", stats.wip],
+        ["ARM", stats.arm], ["BTS", stats.bts], [stats.str ? "STR" : "VITA", stats.w], ["S", stats.s],
+    ];
+    return (
+        <div className="unit-stats" aria-label="Characteristics">
+            {stats.type && <span className="unit-stats__type">{stats.type}</span>}
+            {cells.map(([k, v]) => (
+                <span key={k} className="unit-stats__cell">
+                    <span className="unit-stats__key">{k}</span>
+                    <span className="unit-stats__value">{v}</span>
+                </span>
+            ))}
+        </div>
+    );
+}
+
 export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayControls; attach?: AttachControls }) {
     const down = !!play && isDown(unit);
     const states = play ? activeStates(unit) : [];
@@ -208,6 +228,8 @@ export function UnitCard({ unit, play, attach }: { unit: Unit; play?: PlayContro
                         {play && <StateMenu unit={unit} onChange={play.onStateChange} />}
                     </span>
                 </div>
+
+                {unit.stats && <StatLine stats={unit.stats} />}
 
                 {attach && <AttachChoice attach={attach} />}
 

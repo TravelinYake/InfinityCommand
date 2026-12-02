@@ -113,3 +113,47 @@
     font-size: 12px;
     max-width: 100%;
 }
+
+/* The model's characteristics. */
+.unit-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 2px;
+    margin: 4px 0;
+    font-size: 12px;
+}
+
+.unit-stats__type {
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: #334155;
+    color: #f8fafc;
+    font-weight: 700;
+}
+
+.unit-stats__cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 30px;
+    border: 1px solid #334155;
+    border-radius: 3px;
+    line-height: 1.2;
+}
+
+.unit-stats__key {
+    width: 100%;
+    text-align: center;
+    background: #1e293b;
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+.unit-stats__value {
+    color: #f8fafc;
+    font-weight: 600;
+    padding: 0 3px;
+}

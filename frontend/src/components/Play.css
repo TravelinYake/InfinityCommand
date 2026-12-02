@@ -733,3 +733,66 @@ body {
         min-height: 40px;
     }
 }
+
+/* During play the current combat group's title and orders stay on screen below the play bar
+   while you scroll through its models; the next group's header takes over at its section. */
+.unit-group__head--sticky {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + var(--play-bar-h, 0px));
+    z-index: 9;
+    background: #0f172a;
+    margin: 0 -4px;
+    padding: 2px 4px 4px;
+    border-bottom: 1px solid #334155;
+}
+
+.unit-group__head--sticky .unit-group__title {
+    margin: 2px 0;
+}
+
+/* Compact list header and import. */
+.list-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 4px 0 8px;
+    text-align: left;
+}
+
+.list-bar__name {
+    margin: 0;
+    font-size: 18px;
+}
+
+.list-bar__meta {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.list-bar__actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.import-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 4px 0 8px;
+    text-align: left;
+}
+
+.import-box textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font-size: 13px;
+    resize: vertical;
+}
+
+.import-box__actions {
+    display: flex;
+    gap: 6px;
+}

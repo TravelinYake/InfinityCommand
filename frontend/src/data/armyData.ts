@@ -1,3 +1,4 @@
+import type { JsonStats } from "./stats";
 /** Minimal shapes for the parts of the ARMY JSON this app reads. */
 export interface JsonInclude { q: number; group: number; option: number }
 export interface JsonOrder { type: string; list: number; total: number }
@@ -8,7 +9,7 @@ export interface JsonLoadout { weapons?: JsonItem[]; skills?: JsonItem[]; equip?
 export interface JsonOption extends JsonLoadout {
     id: number; name: string; points: number; swc: string; disabled: boolean; includes: JsonInclude[]; orders: JsonOrder[];
 }
-export interface JsonProfile extends JsonLoadout { id: number; name: string }
+export interface JsonProfile extends JsonLoadout, JsonStats { id: number; name: string }
 export interface JsonProfileGroup { id: number; isc: string; profiles: JsonProfile[]; options: JsonOption[] }
 export interface JsonUnit { id: number; idArmy: number; name: string; isc: string; slug: string; profileGroups: JsonProfileGroup[] }
 /** `reinforcements` is the id of the faction's reinforcement file (202.json -> 299). */

@@ -1,3 +1,5 @@
+import type { UnitStats } from "../data/stats";
+
 export interface ArmyOption {
     id: number;
 
@@ -44,6 +46,8 @@ export interface Unit {
     /** For an included model: the id of the unit it comes with. */
     includedWith?: string;
 
+    /** MOV, CC, BS, PH, WIP, ARM, BTS, W/STR, S and troop type, from its profile. */
+    stats?: UnitStats;
     /** The orders this model gives, from the ARMY data, e.g. [{ type: "REGULAR", total: 1 }]. */
     orders?: { type: string; total: number }[];
     /** Removed from the table. Like unconscious, a dead trooper gives no orders. */

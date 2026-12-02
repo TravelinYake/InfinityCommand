@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import "./Play.css";
 import type { Phase } from "../play/aros";
 import type { Score } from "../state/persistence";
@@ -26,8 +27,23 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
             <button type="button" onClick={() => onScoreChange({ ...score, [key]: score[key] + 1 })} aria-label={`Give ${label} a point`}>+</button>
         </span>
     );
+    // Combat group headers stick just below this bar, so tell them how tall it is.
+    const bar = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const el = bar.current;
+        if (!el) return;
+        const set = () => document.documentElement.style.setProperty("--play-bar-h", `${el.offsetHeight}px`);
+        set();
+        const ro = new ResizeObserver(set);
+        ro.observe(el);
+        return () => {
+            ro.disconnect();
+            document.documentElement.style.removeProperty("--play-bar-h");
+        };
+    }, []);
+
     return (
-        <div className="play-bar">
+        <div className="play-bar" ref={bar}>
             <span className="play-bar__turn">
                 Turn {turn}
                 {opponentFaction && <span className="play-bar__opponent"> vs {opponentFaction}</span>}

@@ -207,6 +207,7 @@ export function CombatGroupSection(props: Props) {
 
     return (
         <section className={`unit-group${casualties ? " unit-group--casualties" : ""}`}>
+            <div className={`unit-group__head${play && !casualties ? " unit-group__head--sticky" : ""}`}>
             <h3 className="unit-group__title">
                 {title}
                 <span className="unit-group__summary">
@@ -224,6 +225,7 @@ export function CombatGroupSection(props: Props) {
                     )}
                 </div>
             )}
+            </div>
 
             {fireteams.map(ft => {
                 const target = spot("team", ft.id);

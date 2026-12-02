@@ -445,6 +445,9 @@ function App() {
         });
     }, [restored, armyText, importedCode, army, fireteams, game]);
 
+    /** Showing the import box over an imported list (Re-import). */
+    const [reimporting, setReimporting] = useState(false);
+
     const handleImport = async () => {
 
         if (!metadata) {
@@ -464,6 +467,7 @@ function App() {
             setArmyData(armyData);
             setImportedCode(decoded);
             setFireteams([]);
+            setReimporting(false);
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
         } finally {
@@ -521,37 +525,30 @@ function App() {
                     onDelete={ids => updateBattles(battles.filter(b => !ids.includes(b.id)))}
                 />
             ) : (<>
-            {!game && (<>
-            <h2>Infinity Army Import</h2>
-
-            <textarea
-                value={armyText}
-                onChange={(e) => setArmyText(e.target.value)}
-                placeholder="Paste Infinity Army export string here..."
-                rows={10}
-                style={{
-                    width: "100%",
-                    maxWidth: "800px",
-                    padding: "10px",
-                }}
-            />
-
-            <br />
-            <br />
-
-            <button
-                onClick={handleImport}
-                disabled={!metadata || !restored || importing}
-            >
-                {!metadata ? "Loading army data..." : !restored ? "Restoring saved list..." : importing ? "Importing..." : "Import Army"}
-            </button>
-
-            {army && (
-                <button type="button" onClick={clearList} style={{ marginLeft: "8px" }}>
-                    Clear list
-                </button>
+            {!game && (!army || reimporting) && (
+                <div className="import-box">
+                    <textarea
+                        value={armyText}
+                        onChange={(e) => setArmyText(e.target.value)}
+                        placeholder="Paste an Infinity Army code here..."
+                        rows={2}
+                    />
+                    <div className="import-box__actions">
+                        <button
+                            type="button"
+                            onClick={handleImport}
+                            disabled={!metadata || !restored || importing}
+                        >
+                            {!metadata ? "Loading army data..." : !restored ? "Restoring saved list..." : importing ? "Importing..." : "Import Army"}
+                        </button>
+                        {army && (
+                            <button type="button" onClick={() => setReimporting(false)}>
+                                Cancel
+                            </button>
+                        )}
+                    </div>
+                </div>
             )}
-            </>)}
 
             {drag && (
                 <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}>
@@ -565,23 +562,18 @@ function App() {
                 </p>
             )}
             {army && (
-                <>
-                    <hr />
-
-                    <h2>{army.armyName}</h2>
-
-                    <p>
-                        Faction: {army.faction}
-                    </p>
-
-                    <p>
-                        Points: {army.totalPoints}
-                    </p>
-
-                    <p>
-                        SWC: {army.totalSwc}
-                    </p>
-                </>
+                <div className="list-bar">
+                    <h2 className="list-bar__name">{army.armyName || army.faction}</h2>
+                    <span className="list-bar__meta">
+                        {army.armyName && `${army.faction} · `}{army.totalPoints} pts · {army.totalSwc} SWC
+                    </span>
+                    {!game && !reimporting && (
+                        <span className="list-bar__actions">
+                            <button type="button" onClick={() => setReimporting(true)}>Re-import</button>
+                            <button type="button" onClick={clearList}>Clear list</button>
+                        </span>
+                    )}
+                </div>
             )}
             <h2>Command Panel</h2>
 
