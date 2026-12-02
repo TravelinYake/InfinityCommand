@@ -61,7 +61,7 @@ export function activatedMembers(members: Unit[], source: OrderSource, leaderId:
  * unconscious or dead give none; an Isolated trooper adds no Regular order to the pool (its own
  * orders still count). Every combat group gets a pool, even an empty one.
  */
-export function generateOrders(units: Unit[], opts: { lossOfLieutenant?: boolean } = {}): TurnOrders {
+export function generateOrders(units: Unit[], opts: { lossOfLieutenant?: boolean; ftMasterRegular?: Set<string> } = {}): TurnOrders {
     const result: TurnOrders = { pools: {}, personal: {} };
     // A Lieutenant with Inspiring Leadership makes every Irregular trooper in the list Regular.
     const inspiring = hasInspiringLeadership(units);
@@ -79,7 +79,9 @@ export function generateOrders(units: Unit[], opts: { lossOfLieutenant?: boolean
             // A Lieutenant with Strategos L1/L2 puts its Lieutenant order into its combat group pool as a
             // Regular order, but only while it gives orders at all (not unconscious or dead). An Isolated
             // LT adds nothing to the pool, so it keeps its own Lieutenant order.
-            if (type === "REGULAR" || (type === "IRREGULAR" && inspiring)
+            // FT Master: every member of its Fireteam is Regular (but not against Loss of Lieutenant).
+            const ftMaster = type === "IRREGULAR" && !opts.lossOfLieutenant && !!opts.ftMasterRegular?.has(unit.id);
+            if (type === "REGULAR" || (type === "IRREGULAR" && inspiring) || ftMaster
                 || (type === "LIEUTENANT" && hasStrategos(unit) && !unit.isolated)) {
                 if (!unit.isolated) pool.total += order.total;
             } else if (PERSONAL_ORDER_TYPES.includes(type)) {

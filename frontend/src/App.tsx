@@ -21,6 +21,7 @@ import type { BattleRecord } from "./state/history";
 import { BattleHistory } from "./components/BattleHistory";
 import { Analytics } from "./components/Analytics";
 import { GroupPager } from "./components/GroupPager";
+import { cancelWithoutFtMaster, ftMasterNotes, ftMasterRegulars } from "./fireteams/ftMaster";
 import { FactionLogos, FactionName } from "./components/FactionName";
 import { AppMenu } from "./components/AppMenu";
 import { GameSetupForm } from "./components/GameSetupForm";
@@ -151,7 +152,7 @@ function App() {
     const ordersForTurn = (units: Unit[]) => {
         const lol = lossOfLieutenant(units);
         return {
-            orders: generateOrders(units, { lossOfLieutenant: lol }),
+            orders: generateOrders(units, { lossOfLieutenant: lol, ftMasterRegular: ftMasterRegulars(fireteams, units) }),
             lossOfLieutenant: lol,
             lolIrregular: lol ? lossOfLieutenantIrregulars(units) : [],
         };
@@ -312,7 +313,11 @@ function App() {
         setArmy(a => a && { ...a, units: setUnitState(a.units, unitId, state, on) });
         // An Isolated trooper drops out of its fireteam (and doesn't rejoin when Isolated is turned off).
         // A dead model drops out too, and moves to Casualties.
-        if ((state === "isolated" || state === "killed") && on) setFireteams(fts => leaveFireteam(fts, unitId).fireteams);
+        const after = army ? setUnitState(army.units, unitId, state, on) : [];
+        setFireteams(fts => {
+            const next = (state === "isolated" || state === "killed") && on ? leaveFireteam(fts, unitId).fireteams : fts;
+            return cancelWithoutFtMaster(fts, next, after);
+        });
     };
     /** This turn's tokens with what has been spent, worked out from the order log. */
     /** Every faction in the army data, grouped under its parent faction, for the opponent's faction. */
@@ -378,7 +383,7 @@ function App() {
         if (!team && orderEffect(source, ownTeam?.memberIds.length ?? 0, !!opts.tokenOwnerId) === "leave") {
             const result = leaveFireteam(fireteams, unitId);
             if (result.leftId) {
-                setFireteams(result.fireteams);
+                setFireteams(cancelWithoutFtMaster(fireteams, result.fireteams, army.units));
                 leftFireteamId = result.leftId;
             }
         }
@@ -511,7 +516,11 @@ function App() {
     const fireteamChecks = useMemo(() => {
         const checks = new Map<string, FireteamCheck>();
         if (army) {
-            for (const ft of fireteams) checks.set(ft.id, checkFireteam(armyData?.fireteamChart, ft, army.units));
+            for (const ft of fireteams) {
+                const check = checkFireteam(armyData?.fireteamChart, ft, army.units);
+                const notes = ftMasterNotes(ft, army.units);
+                checks.set(ft.id, notes.length ? { ...check, notes: [...check.notes, ...notes] } : check);
+            }
         }
         return checks;
     }, [army, armyData, fireteams]);
@@ -579,7 +588,7 @@ function App() {
             } else {
                 next = without([unitId]);
             }
-            return next.filter(ft => ft.memberIds.length > 0);
+            return cancelWithoutFtMaster(current, next.filter(ft => ft.memberIds.length > 0), army?.units ?? []);
         });
     };
 

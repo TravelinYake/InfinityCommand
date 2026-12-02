@@ -242,13 +242,16 @@ function StatLine({ stats, bonus }: { stats: NonNullable<Unit["stats"]>; bonus?:
     );
 }
 
+/** States that hide or disguise a trooper: its card gets a matching pattern during a game (see UnitCard.css). */
+const DECEPTION_STATES = ["camouflaged", "holoecho", "holomask", "impersonation", "decoy"] as const;
+
 export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; play?: PlayControls; attach?: AttachControls; fireteamLevel?: number }) {
     const bonus = fireteamLevel ? fireteamBonus(fireteamLevel) : undefined;
     const bonusTitle = fireteamLevel ? `Fireteam bonus (Purity ${fireteamLevel})` : "";
     const down = !!play && isDown(unit);
     const states = play ? activeStates(unit) : [];
     return (
-        <div className={`unit-card${down ? " unit-card--down" : ""}`}>
+        <div className={`unit-card${down ? " unit-card--down" : ""}${play ? DECEPTION_STATES.filter(k => unit[k]).map(k => ` unit-card--${k}`).join("") : ""}`}>
             <div className="unit-card__main">
                 <div className="unit-card__header">
                     <span className="unit-card__name">

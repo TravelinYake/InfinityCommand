@@ -247,3 +247,65 @@
     position: relative;
     top: -4px;
 }
+
+/*
+ * Cards for troopers in a deception state get a pattern to match it. Each pattern sits over the card's
+ * usual colour; several states at once layer their patterns (camouflage on top).
+ */
+
+/* Camouflaged: woodland camouflage blotches. */
+.unit-card--camouflaged {
+    background-color: #1a2a1c;
+    background-image:
+        radial-gradient(ellipse 38px 22px at 12% 30%, rgba(58, 74, 40, 0.85) 60%, transparent 62%),
+        radial-gradient(ellipse 30px 18px at 38% 72%, rgba(84, 66, 38, 0.8) 60%, transparent 62%),
+        radial-gradient(ellipse 44px 20px at 66% 22%, rgba(30, 44, 26, 0.9) 60%, transparent 62%),
+        radial-gradient(ellipse 26px 16px at 86% 64%, rgba(70, 86, 46, 0.8) 60%, transparent 62%),
+        radial-gradient(ellipse 34px 14px at 52% 46%, rgba(46, 58, 32, 0.75) 60%, transparent 62%),
+        radial-gradient(ellipse 22px 30px at 94% 18%, rgba(84, 66, 38, 0.7) 60%, transparent 62%);
+    background-size: 220px 120px;
+    border-color: #4d6b3a;
+}
+
+/* Holoecho: holographic copies, shown as offset cyan scan lines. */
+.unit-card--holoecho {
+    background-image:
+        repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.10) 0 2px, transparent 2px 6px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.10), transparent 30%, transparent 70%, rgba(34, 211, 238, 0.10));
+    border-color: #22d3ee;
+    box-shadow: 3px 3px 0 -1px rgba(34, 211, 238, 0.35), 6px 6px 0 -2px rgba(34, 211, 238, 0.18);
+}
+
+/* Holomask: an iridescent holographic shimmer. */
+.unit-card--holomask {
+    background-image: linear-gradient(115deg,
+        rgba(244, 114, 182, 0.14), rgba(167, 139, 250, 0.14) 25%, rgba(34, 211, 238, 0.14) 50%,
+        rgba(74, 222, 128, 0.12) 75%, rgba(250, 204, 21, 0.12));
+    background-size: 300% 100%;
+    border-color: #a78bfa;
+    animation: holomask-shimmer 6s ease-in-out infinite alternate;
+}
+
+@keyframes holomask-shimmer {
+    from { background-position: 0% 0; }
+    to { background-position: 100% 0; }
+}
+
+/* Impersonation: a disguise, shown as a fine dot screen in muted purple. */
+.unit-card--impersonation {
+    background-image: radial-gradient(rgba(192, 132, 252, 0.22) 1px, transparent 1.5px);
+    background-size: 6px 6px;
+    border-color: #a855f7;
+    border-style: dashed;
+}
+
+/* Decoy: a dummy target, shown as amber hazard hatching. */
+.unit-card--decoy {
+    background-image: repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.12) 0 6px, transparent 6px 14px);
+    border-color: #fbbf24;
+    border-style: dashed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .unit-card--holomask { animation: none; }
+}
