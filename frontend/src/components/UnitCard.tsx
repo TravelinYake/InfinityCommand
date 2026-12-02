@@ -42,6 +42,8 @@ export interface PlayControls {
     /** Take back this trooper's most recent order of that kind this turn. */
     onUndo: (source: OrderSource) => void;
     onStateChange: (state: TrooperState, on: boolean) => void;
+    /** Kill tracker: enemy troopers this trooper has killed this game. */
+    kills: { count: number; onChange: (delta: number) => void };
     /** In Loss of Lieutenant: spend a Command Token to make this trooper Regular again this turn. */
     revert?: { disabled: boolean; title: string; onRevert: () => void };
     /** Set in the reactive turn: the card shows ARO buttons instead of orders. */
@@ -262,6 +264,15 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                 {unit.stats && <StatLine stats={unit.stats} bonus={bonus && { bs: bonus.bs, title: bonusTitle }} />}
 
                 {attach && <AttachChoice attach={attach} />}
+
+                {play && (
+                    <div className="kill-tracker" title="Enemy troopers this trooper has killed this game">
+                        <span>Kills</span>
+                        <button type="button" onClick={() => play.kills.onChange(-1)} disabled={play.kills.count < 1} aria-label={`Remove a kill from ${unit.name}`}>−</button>
+                        <span className={`kill-tracker__count${play.kills.count ? " kill-tracker__count--on" : ""}`}>{play.kills.count}</span>
+                        <button type="button" onClick={() => play.kills.onChange(1)} aria-label={`Add a kill for ${unit.name}`}>+</button>
+                    </div>
+                )}
 
                 {states.length > 0 && (
                     <div className="unit-card__states">

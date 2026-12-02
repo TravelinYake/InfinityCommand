@@ -270,6 +270,12 @@ function App() {
             { kind: "tokens", delta: -1, total },
         );
     });
+    /** Kill tracker: add or take away a kill for one of your troopers. */
+    const changeKills = (unitId: string, delta: number) => setGame(g => {
+        if (!g) return g;
+        const n = Math.max(0, (g.kills?.[unitId] ?? 0) + delta);
+        return { ...g, kills: { ...g.kills, [unitId]: n } };
+    });
     /** Which Chain of Command trooper takes over if the Lieutenant is down. */
     const setSuccessor = (id: string) => setGame(g => g && { ...g, successorId: id });
     const setScore = (score: GameState["score"]) => setGame(g => {
@@ -818,6 +824,7 @@ function App() {
                             onRevert: makeRegular,
                         },
                         onStateChange: setTrooperState,
+                        kills: { of: unitId => game.kills?.[unitId] ?? 0, onChange: changeKills },
                         reactive: game.phase === "reactive" ? {
                             stats: unitId => ({ turn: aroTurn[unitId] ?? emptyAroTally(), game: aroGame[unitId] ?? emptyAroTally() }),
                             onAro: declareAro,

@@ -37,6 +37,8 @@ export interface GroupPlay {
     /** Burn one of a model's own tokens (Impetuous) without activating it. */
     onBurn: (unitId: string, source: OrderSource) => void;
     onStateChange: (unitId: string, state: TrooperState, on: boolean) => void;
+    /** Kill tracker: kills so far, and adding or removing one. */
+    kills: { of: (unitId: string) => number; onChange: (unitId: string, delta: number) => void };
     /** Which troopers have Irregular orders that can be made Regular, and doing it (costs a Command Token). */
     lol?: { canRevert: (unitId: string) => boolean; tokensLeft: number; onRevert: (unitId: string) => void };
     /** Set in the reactive turn: AROs per trooper, and declaring or taking them back. */
@@ -135,6 +137,7 @@ export function CombatGroupSection(props: Props) {
                 onRevert: () => play.lol!.onRevert(unit.id),
             } : undefined,
             onStateChange: (state, on) => play.onStateChange(unit.id, state, on),
+            kills: { count: play.kills.of(unit.id), onChange: delta => play.kills.onChange(unit.id, delta) },
             aro: play.reactive ? {
                 stats: play.reactive.stats(unit.id),
                 blocked: Object.fromEntries(ARO_TYPES.flatMap(t => {

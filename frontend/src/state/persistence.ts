@@ -42,6 +42,8 @@ export interface Score {
 
 export interface SavedGame {
     turn: number;
+    /** Enemy troopers each of your troopers has killed: unit id → count. */
+    kills?: Record<string, number>;
     commandTokens: number;
     orders: TurnOrders;
     log: OrderLogEntry[];

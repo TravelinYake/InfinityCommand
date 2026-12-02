@@ -238,6 +238,7 @@ export function BattleHistory({ battles, factionGroups, onUpdate, onDelete }: Pr
                                         <th>Orders</th>
                                         <th title="Fireteam orders it led">Led</th>
                                         <th>AROs</th>
+                                        <th title="Enemy troopers it killed">Kills</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -252,6 +253,7 @@ export function BattleHistory({ battles, factionGroups, onUpdate, onDelete }: Pr
                                             <td>{m.orders}</td>
                                             <td>{m.led}</td>
                                             <td title={m.aroBy ? describeAros({ total: m.aros, byType: m.aroBy }) : undefined}>{m.aros}</td>
+                                            <td>{m.kills ?? "–"}</td>
                                         </tr>
                                     ))}
                                 </tbody>

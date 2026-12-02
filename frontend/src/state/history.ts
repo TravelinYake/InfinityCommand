@@ -40,6 +40,8 @@ export interface BattleModel {
     diedTurn?: number;
     ordersBeforeDeath?: number;
     arosBeforeDeath?: number;
+    /** Enemy troopers it killed (battles from before the kill tracker have none). */
+    kills?: number;
 }
 
 /** A finished battle, as shown on the Battle History tab. */
@@ -94,6 +96,8 @@ export interface EndedGame {
     events?: GameEvent[];
     /** The fireteams at the end of the game, with their names. */
     fireteams?: { id: string; label: string; memberIds: string[] }[];
+    /** Kills per trooper: unit id → count. */
+    kills?: Record<string, number>;
 }
 
 /** Sum up a game that has just ended. */
@@ -164,6 +168,7 @@ export function buildBattleRecord(army: Army, game: EndedGame, endedAt = new Dat
             alone: m.alone.total,
             inFireteam: m.inFireteam.total,
             aroBy: { ...(aroByUnit[u.id]?.byType ?? {}) },
+            kills: game.kills?.[u.id] ?? 0,
             ...(u.killed && beforeDeath(u)),
             ...((u.offBoard || entered.has(u.id)) && { offBoard: true }),
             ...(entered.has(u.id) && { enteredTurn: entered.get(u.id)!.turn, enteredPhase: phaseAt(entered.get(u.id)!) }),

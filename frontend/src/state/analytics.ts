@@ -129,6 +129,8 @@ export interface ModelRow {
     /** Orders that activated it and AROs it declared, per model fielded (each copy in each game). */
     avgOrders?: number;
     avgAros?: number;
+    /** Kills per model fielded, per game (only battles with the kill tracker count). */
+    avgKills?: number;
     led: number;
     survivedPct?: number;
     deadPct?: number;
@@ -196,6 +198,7 @@ export function modelStats(battles: BattleRecord[]): ModelRow[] {
             // Per model: two Kuang Shi activated 2 and 4 times average 3 each.
             avgOrders: average(ms.map(m => m.orders)),
             avgAros: average(ms.map(m => m.aros)),
+            avgKills: average(ms.filter(m => m.kills !== undefined).map(m => m.kills!)),
             led: ms.reduce((n, m) => n + m.led, 0),
             survivedPct: pct(ms.filter(m => m.fate === "survived").length, ms.length),
             deadPct: pct(ms.filter(m => m.fate === "dead").length, ms.length),

@@ -181,7 +181,7 @@ export function Analytics({ battles }: Props) {
                     <table className="history__models analytics__table">
                         <thead>
                             <tr>
-                                <th>Model</th><th>Faction</th><th>Games</th><th title="Average number of this model per list it was in">Avg # per list</th><th title="Orders that activated each model, per game (average per model fielded)">Orders per model</th><th title="AROs declared by each model, per game (average per model fielded)">AROs per model</th>
+                                <th>Model</th><th>Faction</th><th>Games</th><th title="Average number of this model per list it was in">Avg # per list</th><th title="Orders that activated each model, per game (average per model fielded)">Orders per model</th><th title="AROs declared by each model, per game (average per model fielded)">AROs per model</th><th title="Enemy troopers killed by each model, per game (average per model fielded)">Kills per model</th>
                                 <th>Fireteam leads</th><th title="Share of the models fielded that survived">Survived</th><th title="Share of the models fielded that died">Died</th>
                             </tr>
                         </thead>
@@ -194,6 +194,7 @@ export function Analytics({ battles }: Props) {
                                     <td>{num(m.avgPerList)}</td>
                                     <td>{num(m.avgOrders)}</td>
                                     <td>{num(m.avgAros)}</td>
+                                    <td>{num(m.avgKills)}</td>
                                     <td>{m.led}</td>
                                     <td>{per(m.survivedPct)}</td>
                                     <td>{per(m.deadPct)}</td>
