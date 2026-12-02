@@ -24,7 +24,7 @@ export interface JsonFireteamTeam { name: string; type: string[]; obs: string; u
 export interface JsonFireteamChart { spec: Record<string, number>; desc?: string; teams: JsonFireteamTeam[] }
 /** A variant label such as "-3" or "PS=6". type "DISTANCE" names are in centimetres, e.g. "+2.5". */
 export interface JsonExtra { id: number; name: string; type?: string }
-export interface JsonFaction { id: number; parent: number; name: string; slug: string; discontinued: boolean }
+export interface JsonFaction { id: number; parent: number; name: string; slug: string; discontinued: boolean; logo?: string }
 export interface JsonMetadata {
     factions: JsonFaction[];
     weapons?: { id: number; name: string }[];

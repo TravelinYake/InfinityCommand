@@ -7,6 +7,7 @@ import type { BattleDetails, BattleRecord, BattleResult, FactionRecord } from ".
 import "./Play.css";
 import { FactionSelect } from "./FactionSelect";
 import type { FactionGroup } from "./FactionSelect";
+import { FactionName } from "./FactionName";
 import { STRATEGIC_LABEL } from "../play/setup";
 
 interface Props {
@@ -37,7 +38,7 @@ function FactionTable({ title, rows }: { title: string; rows: FactionRecord[] })
                     const decided = r.win + r.loss + r.draw;
                     return (
                         <tr key={r.faction}>
-                            <td>{r.faction}</td>
+                            <td><FactionName name={r.faction} /></td>
                             <td>{r.battles}</td>
                             <td>{r.win}</td>
                             <td>{r.loss}</td>
@@ -129,7 +130,8 @@ export function BattleHistory({ battles, factionGroups, onUpdate, onDelete }: Pr
                             />
                             <span className="history__date">{new Date(b.endedAt).toLocaleString()}</span>
                             <span className="history__title">
-                                {b.faction}{b.opponentFaction ? ` vs ${b.opponentFaction}` : ""}
+                                <FactionName name={b.faction} />
+                                {b.opponentFaction && <> vs <FactionName name={b.opponentFaction} /></>}
                             </span>
                             {res && (
                                 <span className={`history__result history__result--${res}`}>
@@ -153,7 +155,7 @@ export function BattleHistory({ battles, factionGroups, onUpdate, onDelete }: Pr
 
                         <div className="history__body">
                             <p>
-                                <strong>Your faction:</strong> {b.faction}
+                                <strong>Your faction:</strong> <FactionName name={b.faction} />
                                 {b.armyName && b.armyName !== b.faction && <> · <strong>List:</strong> {b.armyName}</>}
                             </p>
                             <p className="history__edit">

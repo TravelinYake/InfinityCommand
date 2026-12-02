@@ -7,6 +7,7 @@ import type { StrategicUse } from "../play/setup";
 import { groupBattles, listKey, listLabel, modelStats, summarize } from "../state/analytics";
 import type { GroupRow, Summary } from "../state/analytics";
 import type { BattleRecord } from "../state/history";
+import { FactionName } from "./FactionName";
 import "./Play.css";
 
 export type AnalyticsView = "overall" | "factions" | "lists";
@@ -94,7 +95,7 @@ function Overview({ s }: { s: Summary }) {
 }
 
 /** A table of grouped battles (faction, list, opponent). */
-function GroupTable({ title, rows }: { title: string; rows: GroupRow[] }) {
+function GroupTable({ title, rows, factions = false }: { title: string; rows: GroupRow[]; factions?: boolean }) {
     return (
         <table className="history__models analytics__table">
             <thead>
@@ -106,7 +107,7 @@ function GroupTable({ title, rows }: { title: string; rows: GroupRow[] }) {
             <tbody>
                 {rows.map(r => (
                     <tr key={r.key}>
-                        <td>{r.label}</td>
+                        <td>{factions ? <FactionName name={r.label} /> : r.label}</td>
                         <td>{r.summary.battles}</td>
                         <td>{r.summary.win}/{r.summary.loss}/{r.summary.draw}</td>
                         <td>{per(r.summary.winRate)}</td>
@@ -139,7 +140,7 @@ function ModelSections({ battles }: { battles: BattleRecord[] }) {
                         {models.map(m => (
                             <tr key={m.key}>
                                 <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
-                                <td>{m.faction}</td>
+                                <td><FactionName name={m.faction} /></td>
                                 <td>{m.games}</td>
                                 <td>{num(m.avgPerList)}</td>
                                 <td>{num(m.avgOrders)}</td>
@@ -258,7 +259,7 @@ function AnalyticsView({ battles, view }: Props & { view: AnalyticsView }) {
     const factionOk = (b: BattleRecord) => view === "overall" || !faction || b.faction === faction;
     const lists = groupBattles(battles.filter(factionOk), listKey, listLabel);
     const shown = vsOpponent.filter(b => factionOk(b) && (view !== "lists" || !list || listKey(b) === list));
-    const byOpponent = <GroupTable title="Opponent's faction" rows={groupBattles(shown, b => b.opponentFaction ?? "", b => b.opponentFaction ?? "Unknown")} />;
+    const byOpponent = <GroupTable title="Opponent's faction" rows={groupBattles(shown, b => b.opponentFaction ?? "", b => b.opponentFaction ?? "Unknown")} factions />;
 
     return (
         <div className="history analytics">
@@ -301,8 +302,8 @@ function AnalyticsView({ battles, view }: Props & { view: AnalyticsView }) {
             ) : view === "factions" ? (
                 <>
                     <h3>Faction comparison</h3>
-                    <GroupTable title="Faction" rows={groupBattles(vsOpponent, b => b.faction, b => b.faction)} />
-                    <h3>{faction || "All factions"}</h3>
+                    <GroupTable title="Faction" rows={groupBattles(vsOpponent, b => b.faction, b => b.faction)} factions />
+                    <h3>{faction ? <FactionName name={faction} size={22} /> : "All factions"}</h3>
                     <Overview s={summarize(shown)} />
                     <h3>Lists</h3>
                     <GroupTable title="List" rows={groupBattles(shown, listKey, listLabel)} />

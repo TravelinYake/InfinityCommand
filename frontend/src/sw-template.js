@@ -3,6 +3,7 @@ const VERSION = "__VERSION__";
 const FILES = __FILES__;
 const APP_CACHE = `app-${VERSION}`;
 const DATA_CACHE = "army-data";
+const LOGO_CACHE = "faction-logos";
 
 self.addEventListener("install", event => {
     // Keep this version's files, then take over straight away (the page reloads into it).
@@ -20,7 +21,22 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
     const req = event.request;
     const url = new URL(req.url);
-    if (req.method !== "GET" || url.origin !== self.location.origin) return;
+    if (req.method !== "GET") return;
+
+    // Faction logos (from the army metadata): keep a copy once seen, so they show offline too.
+    if (url.hostname === "assets.corvusbelli.net" && url.pathname.includes("/logo/")) {
+        event.respondWith(
+            caches.open(LOGO_CACHE).then(async cache => {
+                const hit = await cache.match(req);
+                if (hit) return hit;
+                const res = await fetch(req);
+                if (res.ok || res.type === "opaque") cache.put(req, res.clone());
+                return res;
+            }),
+        );
+        return;
+    }
+    if (url.origin !== self.location.origin) return;
 
     // The page: always try the network first so a new version shows up; offline, use the saved copy.
     if (req.mode === "navigate") {

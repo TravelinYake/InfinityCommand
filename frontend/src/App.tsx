@@ -20,6 +20,7 @@ import { buildBattleRecord, loadHistory, saveHistory } from "./state/history";
 import type { BattleRecord } from "./state/history";
 import { BattleHistory } from "./components/BattleHistory";
 import { Analytics } from "./components/Analytics";
+import { FactionLogos, FactionName } from "./components/FactionName";
 import { AppMenu } from "./components/AppMenu";
 import { GameSetupForm } from "./components/GameSetupForm";
 import type { FactionGroup } from "./components/FactionSelect";
@@ -641,7 +642,9 @@ function App() {
         setFireteams([]);
         setArmyText("");
     };
+    const factionLogos = Object.fromEntries((metadata?.factions ?? []).filter(f => f.logo).map(f => [f.name, f.logo!]));
     return (
+        <FactionLogos.Provider value={factionLogos}>
         <div>
             <header className="app-header">
                 <h1>Infinity Command</h1>
@@ -706,7 +709,7 @@ function App() {
             )}
             {army && (
                 <div className="list-bar">
-                    <h2 className="list-bar__name">{army.armyName || army.faction}</h2>
+                    <h2 className="list-bar__name"><FactionName name={army.faction} size={24}>{army.armyName || army.faction}</FactionName></h2>
                     <span className="list-bar__meta">
                         {army.armyName && `${army.faction} · `}{army.totalPoints} pts · {army.totalSwc} SWC
                     </span>
@@ -850,6 +853,7 @@ function App() {
             ))}
             </>)}
         </div>
+        </FactionLogos.Provider>
     );
 }
 

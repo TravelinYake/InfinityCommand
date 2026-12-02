@@ -1075,3 +1075,15 @@ body {
     color: #e2e8f0;
     font-weight: 600;
 }
+
+.faction-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    vertical-align: middle;
+}
+
+.faction-logo {
+    flex: none;
+    object-fit: contain;
+}
