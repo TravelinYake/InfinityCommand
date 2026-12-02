@@ -274,19 +274,20 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                         {unit.stats?.type && ` - ${unit.stats.type}`}
                         {unit.isLieutenant && <span className="unit-card__badge">LT</span>}
                         {play?.isLeader && <span className="unit-card__badge unit-card__badge--leader">Leader</span>}
-                        {play && DECEPTION_STATES.some(k => unit[k]) && (
-                            <span className="state-labels">
-                                {DECEPTION_STATES.filter(k => unit[k]).map(k => (
-                                    <span key={k} className={`state-label state-label--${k}`}>{DECEPTION_LABEL[k]}</span>
-                                ))}
-                            </span>
-                        )}
                     </span>
                     <span className="unit-card__cost">
                         {unit.points} pts{unit.swc > 0 && ` · ${unit.swc} SWC`}
                         {play && <StateMenu unit={unit} onChange={play.onStateChange} />}
                     </span>
                 </div>
+
+                {play && DECEPTION_STATES.some(k => unit[k]) && (
+                    <div className="state-labels">
+                        {DECEPTION_STATES.filter(k => unit[k]).map(k => (
+                            <span key={k} className={`state-label state-label--${k}`}>{DECEPTION_LABEL[k]}</span>
+                        ))}
+                    </div>
+                )}
 
                 {unit.stats && <StatLine stats={unit.stats} bonus={bonus && { bs: bonus.bs, title: bonusTitle }} />}
 

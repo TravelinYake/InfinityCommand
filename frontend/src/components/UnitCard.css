@@ -318,22 +318,12 @@
     .unit-card--holomask { animation: none; }
 }
 
-/*
- * The name row: logo, name, badges, then the state labels on the right of the name. The name wraps
- * in its own space, so the labels never drop below it.
- */
-.unit-card__name {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-}
-
+/* The deception state labels: a row just below the name. */
 .state-labels {
-    flex: none;
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
-    gap: 3px;
-    margin-left: 6px;
+    gap: 4px;
+    margin: 0 0 4px;
 }
 
 /* The state labels beside the name. */

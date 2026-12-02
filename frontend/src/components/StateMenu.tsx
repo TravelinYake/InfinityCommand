@@ -40,7 +40,7 @@ export function StateMenu({ unit, onChange }: Props) {
                 title="Trooper states"
                 onClick={() => setOpen(o => !o)}
             >
-                States ▾
+                States
             </button>
             {open && (
                 <div className="state-menu__list" role="menu">

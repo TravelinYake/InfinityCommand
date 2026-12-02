@@ -117,9 +117,9 @@
 }
 
 .state-menu__button {
-    font-size: 12px;
-    line-height: 1;
-    padding: 2px 8px;
+    font-size: 10px;
+    line-height: 1.2;
+    padding: 1px 5px;
     border-radius: 4px;
 }
 
