@@ -238,8 +238,8 @@
 
 .unit-card__logo {
     flex: none;
-    width: 21px;
-    height: 21px;
+    width: 18px;
+    height: 18px;
     margin-right: 4px;
     object-fit: contain;
     vertical-align: middle;
