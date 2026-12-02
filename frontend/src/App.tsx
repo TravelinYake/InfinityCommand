@@ -20,6 +20,7 @@ import { buildBattleRecord, loadHistory, saveHistory } from "./state/history";
 import type { BattleRecord } from "./state/history";
 import { BattleHistory } from "./components/BattleHistory";
 import { Analytics } from "./components/Analytics";
+import { AppMenu } from "./components/AppMenu";
 import { GameSetupForm } from "./components/GameSetupForm";
 import type { FactionGroup } from "./components/FactionSelect";
 import { applyOrderStrip, commandTokensAfter, firstPhaseOf, normalizeSetup, ordersStrippedFrom } from "./play/setup";
@@ -510,34 +511,18 @@ function App() {
     };
     return (
         <div>
-            <h1>Infinity Command</h1>
-
-            <nav className="app-tabs">
-                <button
-                    type="button"
-                    className={`app-tabs__tab${tab === "command" ? " app-tabs__tab--on" : ""}`}
-                    aria-pressed={tab === "command"}
-                    onClick={() => setTab("command")}
-                >
-                    Command Panel{game ? " (game in progress)" : ""}
-                </button>
-                <button
-                    type="button"
-                    className={`app-tabs__tab${tab === "history" ? " app-tabs__tab--on" : ""}`}
-                    aria-pressed={tab === "history"}
-                    onClick={() => setTab("history")}
-                >
-                    Battle History ({battles.length})
-                </button>
-                <button
-                    type="button"
-                    className={`app-tabs__tab${tab === "analytics" ? " app-tabs__tab--on" : ""}`}
-                    aria-pressed={tab === "analytics"}
-                    onClick={() => setTab("analytics")}
-                >
-                    Analytics
-                </button>
-            </nav>
+            <header className="app-header">
+                <h1>Infinity Command</h1>
+                <AppMenu
+                    current={tab}
+                    onSelect={setTab}
+                    pages={[
+                        { key: "command", label: `Command Panel${game ? " (game in progress)" : ""}` },
+                        { key: "history", label: `Battle History (${battles.length})` },
+                        { key: "analytics", label: "Analytics" },
+                    ]}
+                />
+            </header>
 
             {tab === "analytics" ? (
                 <Analytics battles={battles} />
