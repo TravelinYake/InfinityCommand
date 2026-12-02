@@ -42,6 +42,8 @@ export interface PlayControls {
     /** Take back this trooper's most recent order of that kind this turn. */
     onUndo: (source: OrderSource) => void;
     onStateChange: (state: TrooperState, on: boolean) => void;
+    /** In Loss of Lieutenant: spend a Command Token to make this trooper Regular again this turn. */
+    revert?: { disabled: boolean; title: string; onRevert: () => void };
     /** Set in the reactive turn: the card shows ARO buttons instead of orders. */
     aro?: {
         stats: { turn: AroTally; game: AroTally };
@@ -149,6 +151,17 @@ function OrderControls({ play }: { play: PlayControls }) {
                     title={play.nco.title}
                 >
                     Lieutenant order (NCO)
+                </button>
+            )}
+            {play.revert && (
+                <button
+                    type="button"
+                    className="revert-button"
+                    disabled={play.revert.disabled}
+                    onClick={play.revert.onRevert}
+                    title={play.revert.title}
+                >
+                    Make Regular (1 CT)
                 </button>
             )}
             {PERSONAL_ORDER_TYPES.filter(t => play.tokens[t]).map(t => {

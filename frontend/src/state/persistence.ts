@@ -56,6 +56,10 @@ export interface SavedGame {
     setup?: GameSetup;
     /** State changes, points scored and Command Tokens used, for the log. */
     events: GameEvent[];
+    /** This turn the army is in Loss of Lieutenant (set at the start of the turn). */
+    lossOfLieutenant?: boolean;
+    /** Troopers made Irregular by Loss of Lieutenant this turn (a Command Token makes one Regular again). */
+    lolIrregular?: string[];
 }
 
 /** Reads the saved state; null if there is none or it can't be read (e.g. from an older version). */

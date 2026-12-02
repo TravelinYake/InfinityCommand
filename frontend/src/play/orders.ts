@@ -1,4 +1,5 @@
 import type { Unit } from "../types/Army";
+import { hasInspiringLeadership, hasWarhorse, regularOrders } from "./lieutenant";
 import type { Fireteam } from "../fireteams/fireteamRules";
 import { isDown } from "./states";
 
@@ -60,17 +61,22 @@ export function activatedMembers(members: Unit[], source: OrderSource, leaderId:
  * unconscious or dead give none; an Isolated trooper adds no Regular order to the pool (its own
  * orders still count). Every combat group gets a pool, even an empty one.
  */
-export function generateOrders(units: Unit[]): TurnOrders {
+export function generateOrders(units: Unit[], opts: { lossOfLieutenant?: boolean } = {}): TurnOrders {
     const result: TurnOrders = { pools: {}, personal: {} };
+    // A Lieutenant with Inspiring Leadership makes every Irregular trooper in the list Regular.
+    const inspiring = hasInspiringLeadership(units);
     for (const unit of units) {
         const pool = (result.pools[groupKey(unit)] ??= { total: 0, spent: 0 });
         if (!givesOrders(unit)) continue;
         for (const order of unit.orders ?? []) {
-            const type = order.type as OrderType;
+            // In Loss of Lieutenant the whole army is Irregular, except Warhorse troopers.
+            const type: OrderType = order.type === "REGULAR" && opts.lossOfLieutenant && !hasWarhorse(unit)
+                ? "IRREGULAR" : order.type as OrderType;
             // A Lieutenant with Strategos L1/L2 puts its Lieutenant order into its combat group pool as a
             // Regular order, but only while it gives orders at all (not unconscious or dead). An Isolated
             // LT adds nothing to the pool, so it keeps its own Lieutenant order.
-            if (type === "REGULAR" || (type === "LIEUTENANT" && hasStrategos(unit) && !unit.isolated)) {
+            if (type === "REGULAR" || (type === "IRREGULAR" && inspiring)
+                || (type === "LIEUTENANT" && hasStrategos(unit) && !unit.isolated)) {
                 if (!unit.isolated) pool.total += order.total;
             } else if (PERSONAL_ORDER_TYPES.includes(type)) {
                 const mine = (result.personal[unit.id] ??= {});
@@ -80,6 +86,25 @@ export function generateOrders(units: Unit[]): TurnOrders {
         }
     }
     return result;
+}
+
+/**
+ * Spend a Command Token to make a trooper Regular again during Loss of Lieutenant: its Regular
+ * order(s), turned Irregular at the start of the turn, go back into its combat group's pool.
+ */
+export function revertToRegular(orders: TurnOrders, unit: Unit): TurnOrders {
+    const n = regularOrders(unit);
+    const own = orders.personal[unit.id]?.IRREGULAR;
+    if (!n || !own) return orders;
+    const personal = { ...orders.personal, [unit.id]: { ...orders.personal[unit.id], IRREGULAR: { ...own, total: own.total - n } } };
+    if (personal[unit.id].IRREGULAR!.total <= 0) {
+        const { IRREGULAR: _gone, ...rest } = personal[unit.id];
+        void _gone;
+        personal[unit.id] = rest;
+    }
+    const key = groupKey(unit);
+    const pool = orders.pools[key] ?? { total: 0, spent: 0 };
+    return { pools: { ...orders.pools, [key]: unit.isolated ? pool : { ...pool, total: pool.total + n } }, personal };
 }
 
 /** Where an order came from: "POOL" is a Regular order from the combat group's pool; otherwise a trooper's own order. */

@@ -30,10 +30,11 @@ import type { NewEvent } from "./play/events";
 import type { TrooperState } from "./play/states";
 import {
     activatedMembers, canTakeOrder, emptyMemberStats, emptyTally, generateOrders, givesOrders, groupKey, hasToken, lastLeader, orderStats,
-    leaveFireteam, lieutenantWithOrder, orderEffect, rejoinFireteam, withSpent, BURNABLE, burnEntry,
+    leaveFireteam, lieutenantWithOrder, orderEffect, rejoinFireteam, withSpent, BURNABLE, burnEntry, revertToRegular,
 } from "./play/orders";
 import type { OrderLogEntry, OrderSource } from "./play/orders";
 import { AroLog, OrderLog } from "./components/OrderLog";
+import { lossOfLieutenant, lossOfLieutenantIrregulars, regularOrders } from "./play/lieutenant";
 import { applyGroupMoves, groupMovesOf, moveToGroup, revertGroupMoves } from "./play/groupMoves";
 import { applyTrooperStates, clearSavedState, loadSavedState, saveState, trooperStatesOf } from "./state/persistence";
 import type { SavedGame } from "./state/persistence";
@@ -138,6 +139,18 @@ function App() {
         }
         setSettingUp(true);
     };
+    /**
+     * The orders for a new turn. If the Lieutenant is down (or not on the board) with no Chain of Command
+     * to take over, the turn is in Loss of Lieutenant: every trooper's Regular order is Irregular, except Warhorse.
+     */
+    const ordersForTurn = (units: Unit[]) => {
+        const lol = lossOfLieutenant(units);
+        return {
+            orders: generateOrders(units, { lossOfLieutenant: lol }),
+            lossOfLieutenant: lol,
+            lolIrregular: lol ? lossOfLieutenantIrregulars(units) : [],
+        };
+    };
     /** Start the game with what was chosen on the setup form. */
     const startGame = (chosen: GameSetup) => {
         if (!army) return;
@@ -147,10 +160,13 @@ function App() {
         // Troopers that can deploy off the board start that way (untick them as they come on).
         const units = startingStates(army.units);
         setArmy({ ...army, units });
+        const first = ordersForTurn(units);
         setGame({
             turn: 1,
             commandTokens: commandTokensAfter(STARTING_COMMAND_TOKENS, setup),
-            orders: applyOrderStrip(generateOrders(units), setup),
+            orders: applyOrderStrip(first.orders, setup),
+            lossOfLieutenant: first.lossOfLieutenant,
+            lolIrregular: first.lolIrregular,
             log: [],
             phase, firstPhase: phase, aros: [], score: { mine: 0, opponent: 0 }, events: [],
             setup,
@@ -160,7 +176,8 @@ function App() {
     const nextTurn = () => {
         if (!army) return;
         // Each turn starts in the same phase as the first (active if you go first, reactive if second).
-        setGame(g => g && { ...g, turn: g.turn + 1, orders: generateOrders(army.units), phase: g.firstPhase });
+        // A Lieutenant down at the start of the turn, with no Chain of Command to take over, means Loss of Lieutenant.
+        setGame(g => g && { ...g, turn: g.turn + 1, phase: g.firstPhase, ...ordersForTurn(army.units) });
     };
     /**
      * Switch between the active and reactive turn. Until anything has happened in turn 1, this also
@@ -212,6 +229,16 @@ function App() {
     const setCommandTokens = (n: number) => setGame(g => (g && n !== g.commandTokens
         ? withEvent({ ...g, commandTokens: n }, { kind: "tokens", delta: n - g.commandTokens, total: n })
         : g));
+    /** Loss of Lieutenant: spend a Command Token to make a trooper Regular again for this turn. */
+    const makeRegular = (unitId: string) => setGame(g => {
+        const unit = army?.units.find(u => u.id === unitId);
+        if (!g || !unit || g.commandTokens < 1 || !g.lolIrregular?.includes(unitId)) return g;
+        const total = g.commandTokens - 1;
+        return withEvent(
+            { ...g, commandTokens: total, orders: revertToRegular(g.orders, unit), lolIrregular: g.lolIrregular.filter(id => id !== unitId) },
+            { kind: "tokens", delta: -1, total },
+        );
+    });
     const setScore = (score: GameState["score"]) => setGame(g => {
         if (!g) return g;
         let next: GameState = { ...g, score };
@@ -633,6 +660,8 @@ function App() {
                     opponentFaction={game.setup?.opponentFaction}
                     onScoreChange={setScore}
                     onNextTurn={nextTurn}
+                    lossOfLieutenant={!!game.lossOfLieutenant}
+                    lossOfLieutenantNext={lossOfLieutenant(army?.units ?? [])}
                     onUndoLast={undoLast}
                     onEndGame={endGame}
                 />
@@ -669,6 +698,16 @@ function App() {
                         onOrder: giveOrder,
                         onUndo: undoLatestOrder,
                         onBurn: burnOrder,
+                        lol: game.lossOfLieutenant ? {
+                            // Only while its Irregular order(s) from Loss of Lieutenant are still unspent.
+                            canRevert: unitId => {
+                                const unit = army.units.find(u => u.id === unitId);
+                                const own = currentOrders?.personal[unitId]?.IRREGULAR;
+                                return !!unit && !!game.lolIrregular?.includes(unitId) && !!own && own.total - own.spent >= regularOrders(unit);
+                            },
+                            tokensLeft: game.commandTokens,
+                            onRevert: makeRegular,
+                        } : undefined,
                         onStateChange: setTrooperState,
                         reactive: game.phase === "reactive" ? {
                             stats: unitId => ({ turn: aroTurn[unitId] ?? emptyAroTally(), game: aroGame[unitId] ?? emptyAroTally() }),

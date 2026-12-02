@@ -13,13 +13,17 @@ interface Props {
     onScoreChange: (score: Score) => void;
     opponentFaction?: string;
     onNextTurn: () => void;
+    /** The army is in Loss of Lieutenant this turn. */
+    lossOfLieutenant?: boolean;
+    /** The Lieutenant is down with no Chain of Command to take over: Loss of Lieutenant next turn. */
+    lossOfLieutenantNext?: boolean;
     /** Undo the last order (active) or ARO (reactive) of this turn; undefined when there's none. */
     onUndoLast?: () => void;
     onEndGame: () => void;
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame }: Props) {
+export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, onEndGame, lossOfLieutenant, lossOfLieutenantNext }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -50,6 +54,17 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
                 Turn {turn}
                 {opponentFaction && <span className="play-bar__opponent"> vs {opponentFaction}</span>}
             </span>
+
+            {lossOfLieutenant && (
+                <span className="lol-marker lol-marker--now" title="Your Lieutenant went down last turn and no Chain of Command trooper could take over">
+                    Loss of Lieutenant
+                </span>
+            )}
+            {!lossOfLieutenant && lossOfLieutenantNext && (
+                <span className="lol-marker" title="Your Lieutenant is down and no Chain of Command trooper is able to take over. If that's still so at the start of next turn, the army is in Loss of Lieutenant.">
+                    LT down: Loss of Lieutenant next turn
+                </span>
+            )}
 
             <span className="phase-toggle" role="group" aria-label="Active or reactive turn">
                 {(["active", "reactive"] as const).map(p => (

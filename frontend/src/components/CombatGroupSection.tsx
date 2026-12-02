@@ -37,6 +37,8 @@ export interface GroupPlay {
     /** Burn one of a model's own tokens (Impetuous) without activating it. */
     onBurn: (unitId: string, source: OrderSource) => void;
     onStateChange: (unitId: string, state: TrooperState, on: boolean) => void;
+    /** In Loss of Lieutenant: which troopers can be made Regular again, and doing it (costs a Command Token). */
+    lol?: { canRevert: (unitId: string) => boolean; tokensLeft: number; onRevert: (unitId: string) => void };
     /** Set in the reactive turn: AROs per trooper, and declaring or taking them back. */
     reactive?: {
         stats: (unitId: string) => { turn: AroTally; game: AroTally };
@@ -125,6 +127,13 @@ export function CombatGroupSection(props: Props) {
             onOrder: source => play.onOrder(unit.id, source, target(source)),
             onUndo: source => play.onUndo(unit.id, source),
             onBurn: source => play.onBurn(unit.id, source),
+            revert: play.lol?.canRevert(unit.id) ? {
+                disabled: play.lol.tokensLeft < 1,
+                title: play.lol.tokensLeft < 1
+                    ? "No Command Tokens left"
+                    : `Spend a Command Token: ${unit.name}'s order goes back into the pool as a Regular order this turn`,
+                onRevert: () => play.lol!.onRevert(unit.id),
+            } : undefined,
             onStateChange: (state, on) => play.onStateChange(unit.id, state, on),
             aro: play.reactive ? {
                 stats: play.reactive.stats(unit.id),

@@ -908,3 +908,28 @@ body {
 .page-title {
     margin: 4px 0 8px;
 }
+
+/* Loss of Lieutenant marker in the play bar. */
+.lol-marker {
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #b45309;
+    background: rgba(180, 83, 9, 0.2);
+    color: #fbbf24;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lol-marker--now {
+    border-color: #b91c1c;
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+/* Loss of Lieutenant: spend a Command Token to make a trooper Regular again. */
+.revert-button {
+    font-size: 12px;
+    padding: 2px 8px;
+    border-color: #b45309;
+    color: #fbbf24;
+}
