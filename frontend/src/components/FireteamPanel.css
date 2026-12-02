@@ -1,12 +1,12 @@
 .fireteam {
     margin-bottom: 8px;
     text-align: left;
-    border: 2px solid #334155;
+    border: 2px solid #2a4234;
     border-left-width: 5px;
     border-radius: 6px;
     padding: 6px 8px;
-    background-color: #0f172a;
-    color: #cbd5e1;
+    background-color: #0c1a14;
+    color: #c8d8cd;
     font-size: 12px;
     line-height: 1.35;
 }
@@ -30,7 +30,7 @@
 .fireteam__title {
     font-weight: 600;
     font-size: 13px;
-    color: #f1f5f9;
+    color: #eef5f0;
 }
 
 .fireteam__status {
@@ -59,7 +59,7 @@
 }
 
 .fireteam__identity {
-    color: #7dd3fc;
+    color: #6ee7b7;
     margin-top: 2px;
 }
 
@@ -80,7 +80,7 @@
 }
 
 .fireteam__note {
-    color: #94a3b8;
+    color: #93ab9c;
     font-style: italic;
     margin-top: 2px;
 }
@@ -113,18 +113,18 @@
 }
 
 .drop-active {
-    outline: 2px dashed #38bdf8;
+    outline: 2px dashed #34d399;
     outline-offset: 2px;
-    background-color: rgba(56, 189, 248, 0.08);
+    background-color: rgba(52, 211, 153, 0.08);
 }
 
 .new-fireteam-zone,
 .free-zone-hint {
-    border: 2px dashed #475569;
+    border: 2px dashed #3d5a4a;
     border-radius: 6px;
     padding: 10px;
     margin-bottom: 8px;
-    color: #94a3b8;
+    color: #93ab9c;
     font-size: 13px;
     text-align: center;
 }
@@ -153,9 +153,9 @@
     width: 24px;
     flex: 0 0 24px;
     border-radius: 6px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #64748b;
+    background: #16291f;
+    border: 1px solid #2a4234;
+    color: #5c7a68;
     font-size: 18px;
     cursor: grab;
     touch-action: none;
@@ -163,7 +163,7 @@
 }
 
 .drag-grip:hover {
-    color: #cbd5e1;
+    color: #c8d8cd;
 }
 
 /* Bigger grip for fingers on small screens. */
@@ -183,8 +183,8 @@
     transform: translate(12px, -50%);
     padding: 4px 10px;
     border-radius: 6px;
-    background: #0ea5e9;
-    color: #0f172a;
+    background: #10b981;
+    color: #0c1a14;
     font-weight: 600;
     font-size: 13px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);

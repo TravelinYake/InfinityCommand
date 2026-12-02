@@ -26,11 +26,11 @@
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 6px 12px;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     padding: 6px 8px;
-    background-color: #1e293b;
-    color: #cbd5e1;
+    background-color: #16291f;
+    color: #c8d8cd;
     font-size: 12px;
     line-height: 1.35;
     text-align: left;
@@ -47,12 +47,12 @@
 .unit-card__name {
     font-weight: 600;
     font-size: 13px;
-    color: #f1f5f9;
+    color: #eef5f0;
 }
 
 .unit-card__cost {
     white-space: nowrap;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .unit-card__badge {
@@ -60,8 +60,8 @@
     padding: 0 4px;
     border-radius: 3px;
     font-size: 10px;
-    background: #38bdf8;
-    color: #0f172a;
+    background: #34d399;
+    color: #0c1a14;
     vertical-align: middle;
 }
 
@@ -70,7 +70,7 @@
 }
 
 .unit-card__label {
-    color: #7dd3fc;
+    color: #6ee7b7;
     font-weight: 600;
 }
 
@@ -133,7 +133,7 @@
     /* Share the row evenly so all nine fit on one line, even on a phone. */
     flex: 1 1 0;
     min-width: 0;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 3px;
     line-height: 1.2;
 }
@@ -141,15 +141,15 @@
 .unit-stats__key {
     width: 100%;
     text-align: center;
-    background: #1e293b;
-    color: #94a3b8;
+    background: #16291f;
+    color: #93ab9c;
     font-size: 9px;
     letter-spacing: -0.2px;
     overflow: hidden;
 }
 
 .unit-stats__value {
-    color: #f8fafc;
+    color: #f6faf7;
     font-weight: 600;
     padding: 0 1px;
     white-space: nowrap;
@@ -175,7 +175,7 @@
     gap: 6px;
     margin-top: 6px;
     font-size: 13px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .kill-tracker button {

@@ -10,10 +10,10 @@
     gap: 8px 16px;
     padding: 8px 12px;
     margin: 8px 0;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
-    background-color: #0f172a;
-    color: #e2e8f0;
+    background-color: #0c1a14;
+    color: #e0ebe4;
     font-size: 14px;
 }
 
@@ -59,7 +59,7 @@
 
 .order-tokens__count {
     margin-left: 3px;
-    color: #94a3b8;
+    color: #93ab9c;
     font-size: 11px;
 }
 
@@ -91,7 +91,7 @@
     gap: 4px 14px;
     font-size: 13px;
     margin: 0 0 8px;
-    color: #cbd5e1;
+    color: #c8d8cd;
 }
 
 .unit-card__states {
@@ -130,9 +130,9 @@
     z-index: 20;
     min-width: 170px;
     padding: 4px 0;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
-    background: #0f172a;
+    background: #0c1a14;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     text-align: left;
 }
@@ -143,13 +143,13 @@
     gap: 8px;
     padding: 4px 10px;
     font-size: 13px;
-    color: #e2e8f0;
+    color: #e0ebe4;
     cursor: pointer;
     white-space: nowrap;
 }
 
 .state-menu__item:hover {
-    background: #1e293b;
+    background: #16291f;
 }
 
 @media (pointer: coarse) {
@@ -186,11 +186,11 @@ span.order-token {
 
 .activations {
     font-size: 11px;
-    color: #64748b;
+    color: #5c7a68;
 }
 
 .activations--used {
-    color: #38bdf8;
+    color: #34d399;
     font-weight: 600;
 }
 
@@ -216,7 +216,7 @@ span.order-token {
     text-align: left;
     font-size: 12px;
     margin: 0 0 8px;
-    color: #cbd5e1;
+    color: #c8d8cd;
 }
 
 .order-log summary {
@@ -257,7 +257,7 @@ span.order-token {
 
 .order-summary th,
 .order-summary td {
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #2a4234;
     padding: 2px 6px;
     text-align: left;
 }
@@ -271,7 +271,7 @@ span.order-token {
 }
 
 .order-summary__note {
-    color: #94a3b8;
+    color: #93ab9c;
     font-style: italic;
     margin-top: 4px;
 }
@@ -279,7 +279,7 @@ span.order-token {
 /* Active / Reactive toggle in the play bar. */
 .phase-toggle {
     display: inline-flex;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     overflow: hidden;
 }
@@ -289,12 +289,12 @@ span.order-token {
     border-radius: 0;
     padding: 3px 12px;
     background: transparent;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .phase-toggle__option--on {
-    background: #0ea5e9;
-    color: #0f172a;
+    background: #10b981;
+    color: #0c1a14;
     font-weight: 600;
 }
 
@@ -312,8 +312,8 @@ span.order-token {
 }
 
 .aro-button--used {
-    border-color: #0ea5e9;
-    color: #7dd3fc;
+    border-color: #10b981;
+    color: #6ee7b7;
 }
 
 .aro-undo {
@@ -332,19 +332,19 @@ span.order-token {
     display: flex;
     gap: 4px;
     margin: 8px 0 12px;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #2a4234;
 }
 
 .app-tabs__tab {
     border-radius: 6px 6px 0 0;
     border-bottom: none;
     padding: 6px 14px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .app-tabs__tab--on {
-    background: #1e293b;
-    color: #f8fafc;
+    background: #16291f;
+    color: #f6faf7;
     font-weight: 600;
 }
 
@@ -354,15 +354,15 @@ span.order-token {
 }
 
 .history__overall {
-    color: #cbd5e1;
+    color: #c8d8cd;
 }
 
 .history__battle {
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     margin: 6px 0;
     padding: 6px 10px;
-    background: #0f172a;
+    background: #0c1a14;
 }
 
 .history__battle summary {
@@ -374,7 +374,7 @@ span.order-token {
 }
 
 .history__date {
-    color: #94a3b8;
+    color: #93ab9c;
     font-size: 12px;
 }
 
@@ -384,7 +384,7 @@ span.order-token {
 
 .history__headline {
     font-size: 13px;
-    color: #cbd5e1;
+    color: #c8d8cd;
 }
 
 .history__body p {
@@ -401,7 +401,7 @@ span.order-token {
 
 .history__models th,
 .history__models td {
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #2a4234;
     padding: 2px 6px;
     text-align: left;
 }
@@ -433,7 +433,7 @@ span.order-token {
 
 .score__label {
     font-size: 12px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .score__value {
@@ -452,7 +452,7 @@ span.order-token {
 }
 
 .score__dash {
-    color: #64748b;
+    color: #5c7a68;
 }
 
 .history__result {
@@ -464,7 +464,7 @@ span.order-token {
 
 .history__result--win { background: #14532d; color: #bbf7d0; }
 .history__result--loss { background: #7f1d1d; color: #fecaca; }
-.history__result--draw { background: #334155; color: #e2e8f0; }
+.history__result--draw { background: #2a4234; color: #e0ebe4; }
 
 .history__faction-tables {
     display: flex;
@@ -492,12 +492,12 @@ span.order-token {
 /* Game setup form. */
 .setup {
     text-align: left;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     padding: 8px 12px;
     margin: 8px 0;
-    background: #0f172a;
-    color: #e2e8f0;
+    background: #0c1a14;
+    color: #e0ebe4;
     font-size: 14px;
 }
 
@@ -526,7 +526,7 @@ span.order-token {
 }
 
 .setup__note {
-    color: #94a3b8;
+    color: #93ab9c;
     font-size: 13px;
 }
 
@@ -538,7 +538,7 @@ span.order-token {
 .play-bar__opponent {
     font-weight: 400;
     font-size: 14px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 /* Deleting battles. */
@@ -578,7 +578,7 @@ span.order-token {
 
 /* Game events (states, points, Command Tokens) among the orders in the log. */
 .order-log__event {
-    color: #94a3b8;
+    color: #93ab9c;
     font-style: italic;
 }
 
@@ -611,21 +611,21 @@ span.order-token {
 }
 
 .stat {
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     padding: 6px 8px;
-    background: #0f172a;
+    background: #0c1a14;
 }
 
 .stat__value {
     font-size: 20px;
     font-weight: 700;
-    color: #f8fafc;
+    color: #f6faf7;
 }
 
 .stat__label {
     font-size: 12px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .analytics__row {
@@ -647,7 +647,7 @@ span.order-token {
 .bars__bar {
     height: 10px;
     border-radius: 3px;
-    background: #0ea5e9;
+    background: #10b981;
     min-width: 2px;
 }
 
@@ -659,7 +659,7 @@ span.order-token {
 
 .bars__value {
     text-align: right;
-    color: #cbd5e1;
+    color: #c8d8cd;
 }
 
 .analytics__table td:nth-child(n + 2),
@@ -744,10 +744,10 @@ body {
     position: sticky;
     top: calc(env(safe-area-inset-top) + var(--play-bar-h, 0px));
     z-index: 9;
-    background: #0f172a;
+    background: #0c1a14;
     margin: 0 -4px;
     padding: 2px 4px 4px;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #2a4234;
 }
 
 .unit-group__head--sticky .unit-group__title {
@@ -771,7 +771,7 @@ body {
 
 .list-bar__meta {
     font-size: 13px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .list-bar__actions {
@@ -868,8 +868,8 @@ body {
     margin: 0;
     padding: 4px;
     list-style: none;
-    background: #0f172a;
-    border: 1px solid #334155;
+    background: #0c1a14;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
     text-align: left;
@@ -882,19 +882,19 @@ body {
     border: none;
     border-radius: 4px;
     background: none;
-    color: #cbd5e1;
+    color: #c8d8cd;
     font-size: 15px;
     text-align: left;
     white-space: nowrap;
 }
 
 .app-menu__item:hover {
-    background: #1e293b;
+    background: #16291f;
 }
 
 .app-menu__item--on {
-    background: #1e293b;
-    color: #f8fafc;
+    background: #16291f;
+    color: #f6faf7;
     font-weight: 600;
 }
 
@@ -959,7 +959,7 @@ body {
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(2, 6, 23, 0.7);
+    background: rgba(2, 12, 6, 0.7);
 }
 
 .dialog {
@@ -967,10 +967,10 @@ body {
     max-height: 85vh;
     overflow-y: auto;
     padding: 16px;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 8px;
-    background: #0f172a;
-    color: #e2e8f0;
+    background: #0c1a14;
+    color: #e0ebe4;
     text-align: left;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
 }
@@ -981,7 +981,7 @@ body {
 
 .dialog__note {
     font-size: 13px;
-    color: #94a3b8;
+    color: #93ab9c;
     margin: 0 0 12px;
 }
 
@@ -1002,20 +1002,20 @@ body {
     align-items: center;
     gap: 8px;
     padding: 8px 10px;
-    border: 1px solid #334155;
+    border: 1px solid #2a4234;
     border-radius: 6px;
     cursor: pointer;
 }
 
 .dialog__choice--on {
-    border-color: #3b82f6;
-    background: rgba(59, 130, 246, 0.15);
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.15);
 }
 
 .dialog__group {
     margin-left: auto;
     font-size: 12px;
-    color: #94a3b8;
+    color: #93ab9c;
 }
 
 .dialog__actions {
@@ -1054,7 +1054,7 @@ body {
     display: flex;
     gap: 4px;
     margin: 0 0 16px;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #2a4234;
 }
 
 .analytics__tab {
@@ -1063,16 +1063,16 @@ body {
     border-bottom: none;
     border-radius: 6px 6px 0 0;
     background: transparent;
-    color: #94a3b8;
+    color: #93ab9c;
     font-size: 15px;
     cursor: pointer;
     margin-bottom: -1px;
 }
 
 .analytics__tab--on {
-    border-color: #334155;
-    background: #0f172a;
-    color: #e2e8f0;
+    border-color: #2a4234;
+    background: #0c1a14;
+    color: #e0ebe4;
     font-weight: 600;
 }
 
