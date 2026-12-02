@@ -277,6 +277,20 @@ function App() {
         const n = Math.max(0, (g.kills?.[unitId] ?? 0) + delta);
         return { ...g, kills: { ...g.kills, [unitId]: n } };
     });
+    /** Disposable weapons: spend a use, or reload back to full. */
+    const setAmmo = (unitId: string, weapon: string, spent: (now: number) => number) => setGame(g => {
+        if (!g) return g;
+        const own = g.ammo?.[unitId] ?? {};
+        return { ...g, ammo: { ...g.ammo, [unitId]: { ...own, [weapon]: spent(own[weapon] ?? 0) } } };
+    });
+    const useAmmo = (unitId: string, weapon: string) => {
+        const d = army?.units.find(u => u.id === unitId)?.disposables?.find(x => x.name === weapon);
+        if (d) setAmmo(unitId, weapon, n => Math.min(d.uses, n + 1));
+    };
+    const reloadAmmo = (unitId: string, weapon: string) => {
+        const d = army?.units.find(u => u.id === unitId)?.disposables?.find(x => x.name === weapon);
+        if (d?.reloadable) setAmmo(unitId, weapon, () => 0);
+    };
     /** Which Chain of Command trooper takes over if the Lieutenant is down. */
     const setSuccessor = (id: string) => setGame(g => g && { ...g, successorId: id });
     const setScore = (score: GameState["score"]) => setGame(g => {
@@ -828,6 +842,7 @@ function App() {
                         },
                         onStateChange: setTrooperState,
                         kills: { of: unitId => game.kills?.[unitId] ?? 0, onChange: changeKills },
+                        ammo: { spent: (unitId, weapon) => game.ammo?.[unitId]?.[weapon] ?? 0, onUse: useAmmo, onReload: reloadAmmo },
                         reactive: game.phase === "reactive" ? {
                             stats: unitId => ({ turn: aroTurn[unitId] ?? emptyAroTally(), game: aroGame[unitId] ?? emptyAroTally() }),
                             onAro: declareAro,

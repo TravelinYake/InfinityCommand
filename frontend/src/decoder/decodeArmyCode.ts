@@ -24,7 +24,7 @@ export function decodeArmyCode(code: string, data: ArmyData): Army {
             id, name, combatGroup, points, swc,
             unconscious: false, ordersSpent: 0, isLieutenant, reinforcement, customizations,
             customizationLabels: customizations.map(c => data.describeCustomization(c)),
-            ...(entry ? data.loadout(entry) : { weapons: [], skills: [], equipment: [] }),
+            ...(entry ? data.loadout(entry) : { weapons: [], skills: [], equipment: [], disposables: [] }),
             slug: entry?.unit.slug, profileName: entry?.group.profiles[0]?.name, included: !!includedWith, includedWith,
             orders: (entry?.option.orders ?? []).map(o => ({ type: o.type, total: o.total })),
             stats: profileStats(entry?.group.profiles[0]),

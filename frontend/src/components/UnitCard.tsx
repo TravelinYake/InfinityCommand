@@ -44,6 +44,8 @@ export interface PlayControls {
     onStateChange: (state: TrooperState, on: boolean) => void;
     /** Kill tracker: enemy troopers this trooper has killed this game. */
     kills: { count: number; onChange: (delta: number) => void };
+    /** Disposable weapons: uses spent so far, using one, and reloading. */
+    ammo: { spent: (weapon: string) => number; onUse: (weapon: string) => void; onReload: (weapon: string) => void };
     /** In Loss of Lieutenant: spend a Command Token to make this trooper Regular again this turn. */
     revert?: { disabled: boolean; title: string; onRevert: () => void };
     /** Set in the reactive turn: the card shows ARO buttons instead of orders. */
@@ -264,6 +266,34 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                 {unit.stats && <StatLine stats={unit.stats} bonus={bonus && { bs: bonus.bs, title: bonusTitle }} />}
 
                 {attach && <AttachChoice attach={attach} />}
+
+                {play && (unit.disposables ?? []).length > 0 && (
+                    <div className="disposables">
+                        {unit.disposables!.map(d => {
+                            const left = Math.max(0, d.uses - play.ammo.spent(d.name));
+                            return (
+                                <div key={d.name} className="disposable" title={`Disposable (${d.uses})${d.reloadable ? "" : ", Non-Reloadable"}`}>
+                                    <span className="disposable__name">{d.name}</span>
+                                    <span className="disposable__pips" aria-label={`${left} of ${d.uses} uses left`}>
+                                        {Array.from({ length: d.uses }, (_, i) => (
+                                            <span key={i} className={`disposable__pip${i < left ? " disposable__pip--full" : ""}`} />
+                                        ))}
+                                    </span>
+                                    <button type="button" disabled={left < 1} onClick={() => play.ammo.onUse(d.name)}
+                                        title={left < 1 ? `${d.name} is used up` : `Use one of ${d.name}'s ${left} uses`}>
+                                        Use
+                                    </button>
+                                    {d.reloadable && (
+                                        <button type="button" disabled={left === d.uses} onClick={() => play.ammo.onReload(d.name)}
+                                            title={`Reload ${d.name} to ${d.uses} uses`}>
+                                            Reload
+                                        </button>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {play && (
                     <div className="kill-tracker" title="Enemy troopers this trooper has killed this game">

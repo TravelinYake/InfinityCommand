@@ -39,6 +39,12 @@ export interface GroupPlay {
     onStateChange: (unitId: string, state: TrooperState, on: boolean) => void;
     /** Kill tracker: kills so far, and adding or removing one. */
     kills: { of: (unitId: string) => number; onChange: (unitId: string, delta: number) => void };
+    /** Disposable weapons: uses spent, using one, reloading. */
+    ammo: {
+        spent: (unitId: string, weapon: string) => number;
+        onUse: (unitId: string, weapon: string) => void;
+        onReload: (unitId: string, weapon: string) => void;
+    };
     /** Which troopers have Irregular orders that can be made Regular, and doing it (costs a Command Token). */
     lol?: { canRevert: (unitId: string) => boolean; tokensLeft: number; onRevert: (unitId: string) => void };
     /** Set in the reactive turn: AROs per trooper, and declaring or taking them back. */
@@ -138,6 +144,11 @@ export function CombatGroupSection(props: Props) {
             } : undefined,
             onStateChange: (state, on) => play.onStateChange(unit.id, state, on),
             kills: { count: play.kills.of(unit.id), onChange: delta => play.kills.onChange(unit.id, delta) },
+            ammo: {
+                spent: weapon => play.ammo.spent(unit.id, weapon),
+                onUse: weapon => play.ammo.onUse(unit.id, weapon),
+                onReload: weapon => play.ammo.onReload(unit.id, weapon),
+            },
             aro: play.reactive ? {
                 stats: play.reactive.stats(unit.id),
                 blocked: Object.fromEntries(ARO_TYPES.flatMap(t => {

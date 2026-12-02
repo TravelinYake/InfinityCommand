@@ -44,6 +44,8 @@ export interface SavedGame {
     turn: number;
     /** Enemy troopers each of your troopers has killed: unit id → count. */
     kills?: Record<string, number>;
+    /** Disposable weapon uses spent: unit id → weapon name → uses spent. */
+    ammo?: Record<string, Record<string, number>>;
     commandTokens: number;
     orders: TurnOrders;
     log: OrderLogEntry[];

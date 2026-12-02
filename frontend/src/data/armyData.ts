@@ -25,9 +25,12 @@ export interface JsonFireteamChart { spec: Record<string, number>; desc?: string
 /** A variant label such as "-3" or "PS=6". type "DISTANCE" names are in centimetres, e.g. "+2.5". */
 export interface JsonExtra { id: number; name: string; type?: string }
 export interface JsonFaction { id: number; parent: number; name: string; slug: string; discontinued: boolean; logo?: string }
+/** A weapon with limited uses (the Disposable trait). */
+export interface Disposable { name: string; uses: number; reloadable: boolean }
+
 export interface JsonMetadata {
     factions: JsonFaction[];
-    weapons?: { id: number; name: string }[];
+    weapons?: { id: number; name: string; properties?: string[] }[];
     equips?: { id: number; name: string }[];
     skills?: { id: number; name: string }[];
 }
@@ -46,6 +49,8 @@ export class ArmyData {
     private units = new Map<number, JsonUnit>();
     private factionsBySlug = new Map<string, JsonFaction>();
     private weapons = new Map<number, string>();
+    /** Disposable weapons: id → uses, and whether it can be reloaded (not "Non-Reloadable"). */
+    private disposable = new Map<number, { uses: number; reloadable: boolean }>();
     private equips = new Map<number, string>();
     private skills = new Map<number, string>();
     private extras = new Map<number, string>();
@@ -58,7 +63,11 @@ export class ArmyData {
             for (const u of f.units) this.units.set(u.id, u);
             for (const e of f.filters?.extras ?? []) this.extras.set(e.id, extraLabel(e));
         }
-        for (const w of metadata?.weapons ?? []) this.weapons.set(w.id, w.name);
+        for (const w of metadata?.weapons ?? []) {
+            this.weapons.set(w.id, w.name);
+            const uses = (w.properties ?? []).map(p => /^Disposable \((\d+)\)/.exec(p)?.[1]).find(Boolean);
+            if (uses) this.disposable.set(w.id, { uses: Number(uses), reloadable: !(w.properties ?? []).includes("Non-Reloadable") });
+        }
         for (const e of metadata?.equips ?? []) this.equips.set(e.id, e.name);
         for (const s of metadata?.skills ?? []) this.skills.set(s.id, s.name);
         for (const f of metadata?.factions ?? []) this.factionsBySlug.set(f.slug, f);
@@ -88,7 +97,7 @@ export class ArmyData {
      * Readable weapon, skill and equipment names for one model: its profile's items, then its option's.
      * Uses the group's first profile. Each item reads like "Name (extra, extra)", with "x2" when q > 1.
      */
-    loadout(entry: ResolvedEntry): { weapons: string[]; skills: string[]; equipment: string[] } {
+    loadout(entry: ResolvedEntry): { weapons: string[]; skills: string[]; equipment: string[]; disposables: Disposable[] } {
         const profile = entry.group.profiles[0];
         const names = (lookup: Map<number, string>, fallback: string, items: JsonItem[]) => items.map(it => {
             const name = lookup.get(it.id) ?? `${fallback} ${it.id}`;
@@ -100,6 +109,11 @@ export class ArmyData {
             weapons: names(this.weapons, "Weapon", both("weapons")),
             skills: names(this.skills, "Skill", both("skills")),
             equipment: names(this.equips, "Equipment", both("equip")),
+            // One tracker per Disposable weapon (the same weapon listed twice is still one).
+            disposables: [...new Set(both("weapons").map(w => w.id))].flatMap(id => {
+                const d = this.disposable.get(id);
+                return d ? [{ name: this.weapons.get(id) ?? `Weapon ${id}`, ...d }] : [];
+            }),
         };
     }
 

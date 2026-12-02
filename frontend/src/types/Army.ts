@@ -36,6 +36,8 @@ export interface Unit {
     weapons?: string[];
     skills?: string[];
     equipment?: string[];
+    /** Weapons with limited uses (Disposable), tracked during a game. */
+    disposables?: { name: string; uses: number; reloadable: boolean }[];
 
     /** The unit's slug in the ARMY data, used to match fireteam charts. */
     slug?: string;

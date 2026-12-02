@@ -194,3 +194,44 @@
 .kill-tracker__count--on {
     color: #f87171;
 }
+
+.disposables {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+}
+
+.disposable {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.disposable__name {
+    color: #c8d8cd;
+}
+
+.disposable__pips {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.disposable__pip {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid #fbbf24;
+}
+
+.disposable__pip--full {
+    background: #fbbf24;
+}
+
+.disposable button {
+    padding: 1px 8px;
+    font-size: 12px;
+}
+
