@@ -116,11 +116,10 @@
     margin-left: 6px;
 }
 
+/* Same size as the order buttons on the card. */
 .state-menu__button {
-    font-size: 10px;
-    line-height: 1.2;
-    padding: 1px 5px;
-    border-radius: 4px;
+    font-size: 12px;
+    padding: 1px 10px;
 }
 
 .state-menu__list {
