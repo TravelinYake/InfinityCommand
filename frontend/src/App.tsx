@@ -10,7 +10,7 @@ import type { MoveTarget } from "./fireteams/dropRules";
 import { usePointerDrag } from "./dnd/usePointerDrag";
 import { fireteamLabel } from "./components/FireteamPanel";
 import type { NumberedFireteam } from "./components/FireteamPanel";
-import { checkArmyLimits, checkFireteam, fireteamName, purityLevel } from "./fireteams/fireteamRules";
+import { checkArmyLimits, checkFireteams, fireteamName, purityLevel } from "./fireteams/fireteamRules";
 import type { Fireteam, FireteamCheck } from "./fireteams/fireteamRules";
 
 import { PlayBar } from "./components/PlayBar";
@@ -516,8 +516,9 @@ function App() {
     const fireteamChecks = useMemo(() => {
         const checks = new Map<string, FireteamCheck>();
         if (army) {
+            const all = checkFireteams(armyData?.fireteamChart, fireteams, army.units);
             for (const ft of fireteams) {
-                const check = checkFireteam(armyData?.fireteamChart, ft, army.units);
+                const check = all.get(ft.id)!;
                 const notes = ftMasterNotes(ft, army.units);
                 checks.set(ft.id, notes.length ? { ...check, notes: [...check.notes, ...notes] } : check);
             }
