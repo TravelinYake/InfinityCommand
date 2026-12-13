@@ -222,7 +222,14 @@ function App() {
     const undoAro = (unitId: string) => setGame(g => g && { ...g, aros: undoLatestAro(g.aros, g.turn, unitId) });
     const undoAroEntry = (id: number) => setGame(g => g && { ...g, aros: g.aros.filter(a => a.id !== id) });
     const endGame = () => {
-        if (!window.confirm("End the game? It will be saved to Battle History, then orders, Command Tokens and trooper states are reset.")) return;
+        // Show the final score so a missed point can be fixed before the battle is saved.
+        const score = game?.score ?? { mine: 0, opponent: 0 };
+        const outcome = score.mine > score.opponent ? "a win" : score.mine < score.opponent ? "a loss" : "a draw";
+        const vs = game?.setup?.opponentFaction ? ` (${game.setup.opponentFaction})` : "";
+        if (!window.confirm(
+            `Final score: You ${score.mine} – ${score.opponent} Opponent${vs}, ${outcome}.\n\n` +
+            "Is that right? OK ends the game and saves it to Battle History, then orders, Command Tokens and trooper states are reset. Cancel to go back and fix the score.",
+        )) return;
         if (army && game) {
             const ended = { ...game, fireteams: namedFireteams.map(ft => ({ id: ft.id, label: fireteamLabel(ft), memberIds: ft.memberIds })) };
             updateBattles([buildBattleRecord(army, ended, new Date(), importedCode ?? undefined), ...battles]);
@@ -316,19 +323,26 @@ function App() {
         });
     };
     /** This turn's tokens with what has been spent, worked out from the order log. */
-    /** Every faction in the army data, grouped under its parent faction, for the opponent's faction. */
-    const factionGroups: FactionGroup[] = (metadata?.factions ?? [])
-        .filter(f => f.id === f.parent)
-        .map(parent => ({
-            label: parent.name,
-            names: [...new Set((metadata?.factions ?? []).filter(f => f.parent === parent.id).map(f => f.name))]
-                .sort((a, b) => (a === parent.name ? -1 : b === parent.name ? 1 : a.localeCompare(b))),
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-    // Factions whose parent isn't one of the main factions (Non-Aligned Armies, mercenary companies and so on).
-    const groupedNames = new Set(factionGroups.flatMap(g => g.names));
-    const otherFactions = [...new Set((metadata?.factions ?? []).map(f => f.name).filter(n => !groupedNames.has(n)))].sort();
-    if (otherFactions.length) factionGroups.push({ label: "Non-Aligned and other", names: otherFactions });
+    /**
+     * The factions an opponent can play, grouped under their army (PanOceania, Non-Aligned Armies...).
+     * An army is a faction that others name as their parent. Reinforcements (Code: Capital, Hayabusa,
+     * Contracted Back-Up...) hang off parents that aren't factions, so they're left out, as is Non-Aligned
+     * Armies itself, which isn't an army you can field on its own. Discontinued factions stay: they're
+     * still played.
+     */
+    const factionGroups: FactionGroup[] = (() => {
+        const all = (metadata?.factions ?? []).map(f => ({ ...f, name: f.name.replace(/\s+/g, " ").trim() }));
+        const parentIds = new Set(all.map(f => f.parent));
+        return all
+            .filter(f => parentIds.has(f.id))
+            .map(army => ({
+                label: army.name,
+                names: [...new Set(all.filter(f => f.parent === army.id).map(f => f.name))]
+                    .sort((a, b) => (a === army.name ? -1 : b === army.name ? 1 : a.localeCompare(b))),
+            }))
+            .filter(g => g.names.length > 0)
+            .sort((a, b) => a.label.localeCompare(b.label));
+    })();
     const currentOrders = game ? withSpent(game.orders, game.log, game.turn) : null;
 
     /** Orders spent per model and per fireteam: this turn, and over the whole game. */
