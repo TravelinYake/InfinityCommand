@@ -51,7 +51,7 @@ export interface SavedGame {
     log: OrderLogEntry[];
     /** Active or reactive right now. */
     phase: Phase;
-    /** The phase each turn starts in (whichever the first order or ARO of turn 1 was given in). */
+    /** The phase each turn starts in: active if you went first, reactive if your opponent did. */
     firstPhase: Phase;
     aros: AroEntry[];
     /** Objective points: yours and your opponent's. */

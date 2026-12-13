@@ -275,28 +275,6 @@ span.order-token {
     margin-top: 4px;
 }
 
-/* Active / Reactive toggle in the play bar. */
-.phase-toggle {
-    display: inline-flex;
-    border: 1px solid #2a4234;
-    border-radius: 6px;
-    overflow: hidden;
-}
-
-.phase-toggle__option {
-    border: none;
-    border-radius: 0;
-    padding: 3px 12px;
-    background: transparent;
-    color: #93ab9c;
-}
-
-.phase-toggle__option--on {
-    background: #10b981;
-    color: #0c1a14;
-    font-weight: 600;
-}
-
 /* ARO buttons on a card in the reactive turn. */
 .aro-buttons {
     display: flex;

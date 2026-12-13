@@ -179,44 +179,40 @@ function App() {
             setup,
         });
     };
-    /** A new active turn: count orders again from the troopers still able to give them. */
-    /** Showing the "Appoint a new Lieutenant" dialog (at the end of a Loss of Lieutenant turn). */
+    /** Showing the "Appoint a new Lieutenant" dialog (at the end of a Loss of Lieutenant active turn). */
     const [appointing, setAppointing] = useState(false);
     /**
-     * Start the next turn from these units. Each turn starts in the same phase as the first (active if you
-     * go first, reactive if second). A Lieutenant down at the start of the turn is replaced by a Chain of
-     * Command trooper if one is in action; otherwise the turn is in Loss of Lieutenant.
+     * Move the game on one step from these units: from the half of the turn you play first to the other
+     * half (active to reactive if you went first, reactive to active if you went second), and from that
+     * one to the next turn. Orders are counted again at every step, from the troopers still able to give
+     * them. A Lieutenant down is replaced by a Chain of Command trooper if one is in action; otherwise the
+     * army is in Loss of Lieutenant.
      */
-    const startNextTurn = (from: Unit[]) => {
+    const step = (from: Unit[]) => {
         if (!army) return;
         const units = promoteChainOfCommand(from, game?.successorId);
         if (units !== army.units) setArmy({ ...army, units });
-        setGame(g => g && { ...g, turn: g.turn + 1, phase: g.firstPhase, ...ordersForTurn(units) });
+        setGame(g => {
+            if (!g) return g;
+            const phase: Phase = g.phase === "active" ? "reactive" : "active";
+            if (g.phase !== g.firstPhase) return { ...g, turn: g.turn + 1, phase, ...ordersForTurn(units) };
+            return withEvent({ ...g, phase, ...ordersForTurn(units) }, { kind: "phase", from: g.phase, to: phase });
+        });
     };
-    const nextTurn = () => {
-        if (!army) return;
-        // At the end of a Loss of Lieutenant turn a new Lieutenant must be appointed first.
-        if (game?.lossOfLieutenant) {
+    const advance = () => {
+        if (!army || !game) return;
+        // At the end of a Loss of Lieutenant active turn a new Lieutenant must be appointed first.
+        if (game.phase === "active" && game.lossOfLieutenant) {
             setAppointing(true);
             return;
         }
-        startNextTurn(army.units);
+        step(army.units);
     };
     const appointAndContinue = (unitId: string) => {
         if (!army) return;
         setAppointing(false);
-        startNextTurn(appointLieutenant(army.units, unitId));
+        step(appointLieutenant(army.units, unitId));
     };
-    /**
-     * Switch between the active and reactive turn. Until anything has happened in turn 1, this also
-     * sets which phase every turn starts in.
-     */
-    const setPhase = (phase: Phase) => setGame(g => {
-        if (!g) return g;
-        const untouched = g.turn === 1 && g.log.length === 0 && g.aros.length === 0;
-        if (phase === g.phase) return g;
-        return withEvent({ ...g, phase, ...(untouched && { firstPhase: phase }) }, { kind: "phase", from: g.phase, to: phase });
-    });
     /** Declare an ARO for a trooper. Troopers that are unconscious or dead can't. */
     const declareAro = (unitId: string, type: AroType) => {
         const unit = army?.units.find(u => u.id === unitId);
@@ -815,7 +811,7 @@ function App() {
                 <NewLieutenantDialog
                     candidates={eligibleLieutenants(army.units)}
                     onAppoint={appointAndContinue}
-                    onSkip={() => { setAppointing(false); startNextTurn(army.units); }}
+                    onSkip={() => { setAppointing(false); step(army.units); }}
                     onCancel={() => setAppointing(false)}
                 />
             )}
@@ -824,13 +820,13 @@ function App() {
                 <PlayBar
                     turn={game.turn}
                     phase={game.phase}
-                    onPhaseChange={setPhase}
                     commandTokens={game.commandTokens}
                     onCommandTokensChange={setCommandTokens}
                     score={game.score}
                     opponentFaction={game.setup?.opponentFaction}
                     onScoreChange={setScore}
-                    onNextTurn={nextTurn}
+                    firstPhase={game.firstPhase}
+                    onAdvance={advance}
                     onCoordinated={() => setCoordinating(true)}
                     lossOfLieutenant={!!game.lossOfLieutenant}
                     lossOfLieutenantNext={lossOfLieutenant(army?.units ?? [])}

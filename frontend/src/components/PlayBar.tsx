@@ -6,13 +6,15 @@ import type { Score } from "../state/persistence";
 interface Props {
     turn: number;
     phase: Phase;
-    onPhaseChange: (phase: Phase) => void;
     commandTokens: number;
     onCommandTokensChange: (n: number) => void;
     score: Score;
     onScoreChange: (score: Score) => void;
     opponentFaction?: string;
-    onNextTurn: () => void;
+    /** The phase each turn starts in: active if you went first, reactive if you went second. */
+    firstPhase: Phase;
+    /** Go to the other half of the turn, or to the next turn from the second half. */
+    onAdvance: () => void;
     /** Open the Coordinated Order dialog (active turn only). */
     onCoordinated?: () => void;
     /** The army is in Loss of Lieutenant this turn. */
@@ -32,7 +34,7 @@ interface Props {
 }
 
 /** The bar shown while playing: turn counter, Command Tokens and the buttons to move the game on. */
-export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, onNextTurn, onUndoLast, repeat, onEndGame, onCoordinated, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
+export function PlayBar({ turn, phase, commandTokens, onCommandTokensChange, score, onScoreChange, opponentFaction, firstPhase, onAdvance, onUndoLast, repeat, onEndGame, onCoordinated, lossOfLieutenant, lossOfLieutenantNext, successors = [], successorId, onSuccessorChange }: Props) {
     /** One side's score with − and + buttons. */
     const side = (key: keyof Score, label: string) => (
         <span className={`score__side score__side--${key}`}>
@@ -93,21 +95,6 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
                 </span>
             )}
 
-            <span className="phase-toggle" role="group" aria-label="Active or reactive turn">
-                {(["active", "reactive"] as const).map(p => (
-                    <button
-                        key={p}
-                        type="button"
-                        className={`phase-toggle__option${phase === p ? " phase-toggle__option--on" : ""}`}
-                        aria-pressed={phase === p}
-                        onClick={() => onPhaseChange(p)}
-                        title={p === "active" ? "Your active turn: spend orders" : "Your reactive turn: track AROs"}
-                    >
-                        {p === "active" ? "Active" : "Reactive"}
-                    </button>
-                ))}
-            </span>
-
             <span className="score" title="Objective points">
                 <span className="score__heading">Score:</span>
                 {side("mine", "You")}
@@ -134,9 +121,19 @@ export function PlayBar({ turn, phase, onPhaseChange, commandTokens, onCommandTo
             </span>
 
             <span className="play-bar__actions">
-                <button type="button" onClick={onNextTurn} title="Count orders again for a new turn">
-                    Start next turn
-                </button>
+                {phase === firstPhase ? (
+                    <button
+                        type="button"
+                        onClick={onAdvance}
+                        title={phase === "active" ? "Your active turn is over: count orders again and track AROs in your reactive turn" : "Your reactive turn is over: count orders again and spend them in your active turn"}
+                    >
+                        {phase === "active" ? "To reactive turn" : "To active turn"}
+                    </button>
+                ) : (
+                    <button type="button" onClick={onAdvance} title="Count orders again for a new turn">
+                        Start next turn
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={repeat?.run}
