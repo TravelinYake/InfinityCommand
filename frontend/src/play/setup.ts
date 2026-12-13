@@ -10,7 +10,7 @@ export type StrategicUse = (typeof STRATEGIC_USES)[number];
 
 export const STRATEGIC_LABEL: Record<StrategicUse, string> = {
     SPEEDBALL: "Speedball",
-    HOLD_BACK: "Holding deployment back",
+    HOLD_BACK: "Extra Hold Back",
     ORDER_STRIP: "Order stripping",
     SUPPRESSIVE_FIRE: "Suppressive Fire",
     LIMIT_TOKENS: "Limit opponent to 1 Command Token",
@@ -75,7 +75,7 @@ export function strategicBlocked(setup: GameSetup, use: StrategicUse): string | 
 export const canBeStripped = (setup: GameSetup) => setup.firstTurn === "me";
 
 /**
- * Make a setup follow the rules: Holding deployment back only for the player going first; Order
+ * Make a setup follow the rules: Extra Hold Back only for the player going first; Order
  * stripping and limiting Command Tokens only for the player going second; Order stripping never
  * together with Suppressive Fire; and only the player going first can lose orders to stripping.
  */

@@ -76,7 +76,7 @@ export function GameSetupForm({ factionGroups, groups, startingCommandTokens, st
             <div className="setup__row">
                 <span className="setup__label">My strategic uses of Command Tokens</span>
                 <span className="setup__choice">
-                    {/* Only the uses open to you right now are shown (e.g. Holding deployment back only when going first). */}
+                    {/* Only the uses open to you right now are shown (e.g. Extra Hold Back only when going first). */}
                     {STRATEGIC_USES.filter(u => setup.strategic.includes(u) || !strategicBlocked(setup, u)).map(u => {
                         return (
                             <label key={u}>
