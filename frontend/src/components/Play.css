@@ -1074,6 +1074,14 @@ body {
     font-weight: 600;
 }
 
+/* The faction beside a model's name on the Models page. */
+.analytics__subtitle {
+    margin-left: 8px;
+    font-size: 15px;
+    font-weight: 400;
+    color: #93ab9c;
+}
+
 .faction-name {
     display: inline-flex;
     align-items: center;
