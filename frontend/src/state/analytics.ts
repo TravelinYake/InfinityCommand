@@ -131,6 +131,10 @@ export interface ModelRow {
     avgAros?: number;
     /** Kills per model fielded, per game (only battles with the kill tracker count). */
     avgKills?: number;
+    /** The same per game: everything all its copies did in a battle (two activated 2 and 4 times: 6). */
+    ordersPerGame?: number;
+    arosPerGame?: number;
+    killsPerGame?: number;
     led: number;
     survivedPct?: number;
     deadPct?: number;
@@ -170,6 +174,17 @@ function aroBreakdown(ms: BattleRecord["models"]) {
     return { aroBy, aroTotal: ARO_TYPES.reduce((n, t) => n + (aroBy[t] ?? 0), 0) };
 }
 
+/** Orders, AROs and kills per game: summed over the copies in each battle, then averaged over battles. */
+function perGame(battles: BattleRecord["models"][]) {
+    const sum = (ms: BattleRecord["models"], f: (m: BattleRecord["models"][number]) => number) => ms.reduce((n, m) => n + f(m), 0);
+    return {
+        ordersPerGame: average(battles.map(ms => sum(ms, m => m.orders))),
+        arosPerGame: average(battles.map(ms => sum(ms, m => m.aros))),
+        // Only battles with the kill tracker count.
+        killsPerGame: average(battles.filter(ms => ms.some(m => m.kills !== undefined)).map(ms => sum(ms, m => m.kills ?? 0))),
+    };
+}
+
 export function modelStats(battles: BattleRecord[]): ModelRow[] {
     const rows = new Map<string, { name: string; faction: string; peripheral: boolean; models: BattleRecord["models"]; perBattle: Map<string, BattleRecord["models"]> }>();
     for (const b of battles) {
@@ -199,6 +214,7 @@ export function modelStats(battles: BattleRecord[]): ModelRow[] {
             avgOrders: average(ms.map(m => m.orders)),
             avgAros: average(ms.map(m => m.aros)),
             avgKills: average(ms.filter(m => m.kills !== undefined).map(m => m.kills!)),
+            ...perGame([...r.perBattle.values()]),
             led: ms.reduce((n, m) => n + m.led, 0),
             survivedPct: pct(ms.filter(m => m.fate === "survived").length, ms.length),
             deadPct: pct(ms.filter(m => m.fate === "dead").length, ms.length),

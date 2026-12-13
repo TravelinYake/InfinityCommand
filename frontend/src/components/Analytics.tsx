@@ -123,7 +123,7 @@ function GroupTable({ title, rows, factions = false }: { title: string; rows: Gr
 }
 
 /** Per-model tables for a set of battles: usage, casualties, AROs and off-board arrivals. */
-function ModelSections({ battles }: { battles: BattleRecord[] }) {
+function ModelSections({ battles, perGame = false }: { battles: BattleRecord[]; perGame?: boolean }) {
     const models = modelStats(battles);
     const arrivals = models.filter(m => m.offBoard > 0);
     return (
@@ -132,7 +132,11 @@ function ModelSections({ battles }: { battles: BattleRecord[] }) {
                 <table className="history__models analytics__table">
                     <thead>
                         <tr>
-                            <th>Model</th><th>Faction</th><th>Games</th><th title="Average number of this model per list it was in">Avg # per list</th><th title="Orders that activated each model, per game (average per model fielded)">Orders per model</th><th title="AROs declared by each model, per game (average per model fielded)">AROs per model</th><th title="Enemy troopers killed by each model, per game (average per model fielded)">Kills per model</th>
+                            <th>Model</th><th>Faction</th><th>Games</th><th title="Average number of this model per list it was in">Avg # per list</th>{perGame ? (
+                                <><th title="Orders that activated it, per game (all its copies together)">Orders per game</th><th title="AROs it declared, per game (all its copies together)">AROs per game</th><th title="Enemy troopers it killed, per game (all its copies together)">Kills per game</th></>
+                            ) : (
+                                <><th title="Orders that activated each model, per game (average per model fielded)">Orders per model</th><th title="AROs declared by each model, per game (average per model fielded)">AROs per model</th><th title="Enemy troopers killed by each model, per game (average per model fielded)">Kills per model</th></>
+                            )}
                             <th>Fireteam leads</th><th title="Share of the models fielded that survived">Survived</th><th title="Share of the models fielded that died">Died</th>
                         </tr>
                     </thead>
@@ -143,9 +147,9 @@ function ModelSections({ battles }: { battles: BattleRecord[] }) {
                                 <td><FactionName name={m.faction} /></td>
                                 <td>{m.games}</td>
                                 <td>{num(m.avgPerList)}</td>
-                                <td>{num(m.avgOrders)}</td>
-                                <td>{num(m.avgAros)}</td>
-                                <td>{num(m.avgKills)}</td>
+                                <td>{num(perGame ? m.ordersPerGame : m.avgOrders)}</td>
+                                <td>{num(perGame ? m.arosPerGame : m.avgAros)}</td>
+                                <td>{num(perGame ? m.killsPerGame : m.avgKills)}</td>
                                 <td>{m.led}</td>
                                 <td>{per(m.survivedPct)}</td>
                                 <td>{per(m.deadPct)}</td>
@@ -185,7 +189,7 @@ function ModelSections({ battles }: { battles: BattleRecord[] }) {
                     <table className="history__models analytics__table">
                         <thead>
                             <tr>
-                                <th>Model</th><th>Games</th><th>AROs</th><th title="Average per model fielded, per game">Per model</th>
+                                <th>Model</th><th>Games</th><th>AROs</th>{perGame ? <th title="Per game, all its copies together">Per game</th> : <th title="Average per model fielded, per game">Per model</th>}
                                 {ARO_TYPES.map(t => <th key={t} title={`Share of the model's AROs that were ${ARO_LABEL[t]}`}>{ARO_LABEL[t]} %</th>)}
                             </tr>
                         </thead>
@@ -195,7 +199,7 @@ function ModelSections({ battles }: { battles: BattleRecord[] }) {
                                     <td>{m.peripheral ? `↳ ${m.name}` : m.name}</td>
                                     <td>{m.games}</td>
                                     <td>{m.aroTotal}</td>
-                                    <td>{num(m.aroTotal / m.copies)}</td>
+                                    <td>{num(m.aroTotal / (perGame ? m.games : m.copies))}</td>
                                     {ARO_TYPES.map(t => (
                                         <td key={t} title={m.aroBy[t] ? `${m.aroBy[t]} of its ${m.aroTotal} AROs` : undefined}>
                                             {m.aroBy[t] ? per((m.aroBy[t]! / m.aroTotal) * 100) : "–"}
@@ -245,9 +249,9 @@ function ModelCard({ m }: { m: ModelRow }) {
                 <Stat label="Games" value={String(m.games)} />
                 <Stat label="Fielded" value={String(m.copies)} hint="Models fielded over those games" />
                 <Stat label="Avg # per list" value={num(m.avgPerList)} />
-                <Stat label="Orders per model" value={num(m.avgOrders)} hint="Orders that activated each model, per game" />
-                <Stat label="AROs per model" value={num(m.avgAros)} hint="AROs declared by each model, per game" />
-                <Stat label="Kills per model" value={num(m.avgKills)} hint="Enemy troopers killed by each model, per game" />
+                <Stat label="Orders per game" value={num(m.ordersPerGame)} hint="Orders that activated it, per game (all its copies together)" />
+                <Stat label="AROs per game" value={num(m.arosPerGame)} hint="AROs it declared, per game (all its copies together)" />
+                <Stat label="Kills per game" value={num(m.killsPerGame)} hint="Enemy troopers it killed, per game (all its copies together)" />
                 <Stat label="Fireteam leads" value={String(m.led)} />
                 <Stat label="Survived" value={per(m.survivedPct)} hint="Share of the models fielded that survived" />
                 <Stat label="Died" value={per(m.deadPct)} hint="Share of the models fielded that died" />
@@ -396,7 +400,7 @@ function AnalyticsView({ battles, view }: Props & { view: AnalyticsView }) {
                 ) : (
                     <>
                         <h3>{faction ? <>All <FactionName name={faction} size={22} /> models</> : "All models"}</h3>
-                        <ModelSections battles={shown} />
+                        <ModelSections battles={shown} perGame />
                     </>
                 )
             ) : (
