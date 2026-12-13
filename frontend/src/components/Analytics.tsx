@@ -251,7 +251,7 @@ function ModelCard({ m }: { m: ModelRow }) {
                 <Stat label="Avg # per list" value={num(m.avgPerList)} />
                 <Stat label="Orders per game" value={num(m.ordersPerGame)} hint="Orders that activated it, per game (all its copies together)" />
                 <Stat label="AROs per game" value={num(m.arosPerGame)} hint="AROs it declared, per game (all its copies together)" />
-                <Stat label="Kills per game" value={num(m.killsPerGame)} hint="Enemy troopers it killed, per game (all its copies together)" />
+                <Stat label="Kills per game" value={num(m.killsPerGame)} hint="Enemy troopers it killed, per game (all its copies together). Games where your list recorded no kills are left out." />
                 <Stat label="Fireteam leads" value={String(m.led)} />
                 <Stat label="Survived" value={per(m.survivedPct)} hint="Share of the models fielded that survived" />
                 <Stat label="Died" value={per(m.deadPct)} hint="Share of the models fielded that died" />

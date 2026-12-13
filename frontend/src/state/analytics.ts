@@ -129,7 +129,7 @@ export interface ModelRow {
     /** Orders that activated it and AROs it declared, per model fielded (each copy in each game). */
     avgOrders?: number;
     avgAros?: number;
-    /** Kills per model fielded, per game (only battles with the kill tracker count). */
+    /** Kills per model fielded, per game (only battles where your list recorded at least one kill count). */
     avgKills?: number;
     /** The same per game: everything all its copies did in a battle (two activated 2 and 4 times: 6). */
     ordersPerGame?: number;
@@ -174,18 +174,23 @@ function aroBreakdown(ms: BattleRecord["models"]) {
     return { aroBy, aroTotal: ARO_TYPES.reduce((n, t) => n + (aroBy[t] ?? 0), 0) };
 }
 
-/** Orders, AROs and kills per game: summed over the copies in each battle, then averaged over battles. */
-function perGame(battles: BattleRecord["models"][]) {
+/**
+ * Orders, AROs and kills per game: summed over the copies in each battle, then averaged over battles.
+ * `killBattles` are the battles that count for kills.
+ */
+function perGame(battles: BattleRecord["models"][], killBattles: BattleRecord["models"][]) {
     const sum = (ms: BattleRecord["models"], f: (m: BattleRecord["models"][number]) => number) => ms.reduce((n, m) => n + f(m), 0);
     return {
         ordersPerGame: average(battles.map(ms => sum(ms, m => m.orders))),
         arosPerGame: average(battles.map(ms => sum(ms, m => m.aros))),
-        // Only battles with the kill tracker count.
-        killsPerGame: average(battles.filter(ms => ms.some(m => m.kills !== undefined)).map(ms => sum(ms, m => m.kills ?? 0))),
+        killsPerGame: average(killBattles.map(ms => sum(ms, m => m.kills ?? 0))),
     };
 }
 
 export function modelStats(battles: BattleRecord[]): ModelRow[] {
+    // A battle where your list recorded no kills at all was most likely not tracked (kills forgotten),
+    // so it is left out of the kill averages rather than counted as zero.
+    const killsRecorded = new Set(battles.filter(b => b.models.some(m => (m.kills ?? 0) > 0)).map(b => b.id));
     const rows = new Map<string, { name: string; faction: string; peripheral: boolean; models: BattleRecord["models"]; perBattle: Map<string, BattleRecord["models"]> }>();
     for (const b of battles) {
         for (const m of b.models) {
@@ -198,6 +203,7 @@ export function modelStats(battles: BattleRecord[]): ModelRow[] {
     }
     return [...rows.entries()].map(([key, r]) => {
         const ms = r.models;
+        const killBattles = [...r.perBattle.entries()].filter(([id]) => killsRecorded.has(id)).map(([, copies]) => copies);
         const off = ms.filter(m => m.offBoard);
         const entered = off.filter(m => m.enteredTurn !== undefined);
         const entryByTurn: number[] = [];
@@ -213,8 +219,8 @@ export function modelStats(battles: BattleRecord[]): ModelRow[] {
             // Per model: two Kuang Shi activated 2 and 4 times average 3 each.
             avgOrders: average(ms.map(m => m.orders)),
             avgAros: average(ms.map(m => m.aros)),
-            avgKills: average(ms.filter(m => m.kills !== undefined).map(m => m.kills!)),
-            ...perGame([...r.perBattle.values()]),
+            avgKills: average(killBattles.flat().map(m => m.kills ?? 0)),
+            ...perGame([...r.perBattle.values()], killBattles),
             led: ms.reduce((n, m) => n + m.led, 0),
             survivedPct: pct(ms.filter(m => m.fate === "survived").length, ms.length),
             deadPct: pct(ms.filter(m => m.fate === "dead").length, ms.length),
