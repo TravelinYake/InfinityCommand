@@ -90,7 +90,9 @@ function AroControls({ aro, canAct }: { aro: NonNullable<PlayControls["aro"]>; c
     );
 }
 
-function Row({ label, items, bonus = [], bonusTitle }: { label: string; items?: string[]; bonus?: string[]; bonusTitle?: string }) {
+function Row({ label, items, picked = [], bonus = [], bonusTitle }: {
+    label: string; items?: string[]; /** Items from Spec Ops picks, shown in green. */ picked?: string[]; bonus?: string[]; bonusTitle?: string;
+}) {
     const own = items ?? [];
     // A bonus the model already has on its own isn't repeated.
     const added = bonus.filter(b => !own.some(i => i.toLowerCase() === b.toLowerCase()));
@@ -99,7 +101,13 @@ function Row({ label, items, bonus = [], bonusTitle }: { label: string; items?: 
     }
     return (
         <div className="unit-card__row">
-            <span className="unit-card__label">{label}</span> {own.join(", ")}
+            <span className="unit-card__label">{label}</span>{" "}
+            {own.map((item, i) => (
+                <span key={i}>
+                    {i > 0 ? ", " : ""}
+                    {picked.includes(item) ? <span className="unit-card__bonus" title="Spec Ops upgrade">{item}</span> : item}
+                </span>
+            ))}
             {added.map((b, i) => (
                 <span key={b}>
                     {own.length > 0 || i > 0 ? ", " : ""}
@@ -219,8 +227,9 @@ function AttachChoice({ attach }: { attach: AttachControls }) {
 }
 
 /** The profile's characteristics in one compact row, like the printed profile. */
-function StatLine({ stats, bonus }: { stats: NonNullable<Unit["stats"]>; bonus?: { bs: number; title: string } }) {
+function StatLine({ stats, changed = [], bonus }: { stats: NonNullable<Unit["stats"]>; changed?: string[]; bonus?: { bs: number; title: string } }) {
     const bsUp = !!bonus && bonus.bs > 0;
+    const isChanged = (key: string) => changed.includes(key === "VITA" || key === "STR" ? "w" : key.toLowerCase());
     const cells: [string, string | number][] = [
         ["MOV", stats.mov ? `${stats.mov[0]}-${stats.mov[1]}` : "–"],
         ["CC", stats.cc], ["BS", stats.bs + (bsUp ? bonus.bs : 0)], ["PH", stats.ph], ["WIP", stats.wip],
@@ -231,8 +240,8 @@ function StatLine({ stats, bonus }: { stats: NonNullable<Unit["stats"]>; bonus?:
             {cells.map(([k, v]) => (
                 <span
                     key={k}
-                    className={`unit-stats__cell${k === "BS" && bsUp ? " unit-stats__cell--bonus" : ""}`}
-                    title={k === "BS" && bsUp ? `${bonus.title}: +${bonus.bs} BS when declaring a BS Attack` : undefined}
+                    className={`unit-stats__cell${(k === "BS" && bsUp) || isChanged(k) ? " unit-stats__cell--bonus" : ""}`}
+                    title={k === "BS" && bsUp ? `${bonus.title}: +${bonus.bs} BS when declaring a BS Attack` : isChanged(k) ? "Spec Ops upgrade" : undefined}
                 >
                     <span className="unit-stats__key">{k}</span>
                     <span className="unit-stats__value">{v}</span>
@@ -289,7 +298,7 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                     </div>
                 )}
 
-                {unit.stats && <StatLine stats={unit.stats} bonus={bonus && { bs: bonus.bs, title: bonusTitle }} />}
+                {unit.stats && <StatLine stats={unit.stats} changed={unit.specOps?.stats} bonus={bonus && { bs: bonus.bs, title: bonusTitle }} />}
 
                 {attach && <AttachChoice attach={attach} />}
 
@@ -340,9 +349,9 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                     </div>
                 )}
 
-                <Row label="Weapons" items={unit.weapons} />
-                <Row label="Skills" items={unit.skills} bonus={bonus?.skills} bonusTitle={bonusTitle} />
-                <Row label="Equipment" items={unit.equipment} />
+                <Row label="Weapons" items={unit.weapons} picked={unit.specOps?.weapons} />
+                <Row label="Skills" items={unit.skills} picked={unit.specOps?.skills} bonus={bonus?.skills} bonusTitle={bonusTitle} />
+                <Row label="Equipment" items={unit.equipment} picked={unit.specOps?.equipment} />
                 <Row label="Spec Ops" items={unit.customizationLabels} />
 
                 {unit.ordersSpent > 0 && (

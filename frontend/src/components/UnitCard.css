@@ -155,7 +155,7 @@
     white-space: nowrap;
 }
 
-/* Fireteam bonuses: skills and stats added by the team's purity. */
+/* Skills, items and stats added by the fireteam's purity or by Spec Ops picks. */
 .unit-card__bonus {
     color: #4ade80;
     font-weight: 600;

@@ -14,10 +14,19 @@ export interface JsonProfileGroup { id: number; isc: string; profiles: JsonProfi
 export interface JsonUnit { id: number; idArmy: number; name: string; isc: string; slug: string; profileGroups: JsonProfileGroup[] }
 /** `reinforcements` is the id of the faction's reinforcement file (202.json -> 299). */
 export interface JsonUnitFile {
-    units: JsonUnit[]; reinforcements?: number; filters?: { extras?: JsonExtra[] }; fireteamChart?: JsonFireteamChart;
+    units: JsonUnit[]; reinforcements?: number; filters?: JsonFilters; fireteamChart?: JsonFireteamChart;
 }
+/** Names for the ids used in a unit file. Some (e.g. skill 259, Exrah) are missing from metadata.json. */
+export interface JsonFilters {
+    extras?: JsonExtra[]; weapons?: JsonNamed[]; skills?: JsonNamed[]; equip?: JsonNamed[];
+}
+export interface JsonNamed { id: number; name: string }
 /** One line of a fireteam chart. `comment` holds "FTO" (FTO option only) and/or "(X)" (counts as X). */
-export interface JsonFireteamEntry { slug: string; name: string; min: number; max: number; required: boolean; comment: string }
+export interface JsonFireteamEntry {
+    slug: string; name: string; min: number; max: number; required: boolean; comment: string;
+    /** Added by this app: only this profile of the unit fits (e.g. the Bambadroid, not the Coyotes it shares a unit with). */
+    onlyProfile?: string;
+}
 /** A fireteam the faction can field. A team named "Wildcards" (no `type`) lists troops that may join any team. */
 export interface JsonFireteamTeam { name: string; type: string[]; obs: string; units: JsonFireteamEntry[] }
 /** `spec` is the most fireteams of each type the army may field (256 = no limit). */
@@ -41,6 +50,31 @@ export interface ResolvedEntry {
     option: JsonOption;
 }
 
+/** Weapons that metadata.json and some of the faction files using them leave unnamed (e.g. Monstruckers in 101.json). */
+const UNNAMED_WEAPONS: JsonNamed[] = [{ id: 219, name: "Armed Turret (AP Rifle)" }];
+
+/**
+ * Nameless ("--") Spec-Ops entries in the fireteam charts of 601, 602 and 604 point at a Team-Ops id.
+ * Every other chart lists the faction's Spec-Ops unit there, so these do too.
+ */
+const SPEC_OPS_ENTRIES: Record<string, { slug: string; name: string }> = {
+    "ejercito-combinado-team-ops": { slug: "nexus-7-spec-ops", name: "NEXUS-7" },
+    "morat-team-ops": { slug: "treitak-spec-ops", name: "TREITAK" },
+};
+
+/** Chart entries whose slug matches no unit: the old slug → the unit's real one. */
+const MOVED_ENTRIES: Record<string, Partial<JsonFireteamEntry>> = {
+    "denma-connolly-caledonian-zellenkrieger": { slug: "denma-connolly" },
+    "coyotes-recon-and-maneuver-team": { slug: "coyotes", onlyProfile: "BAMBADROID" },
+};
+
+function fixChart(chart: JsonFireteamChart | undefined): JsonFireteamChart | undefined {
+    return chart && {
+        ...chart,
+        teams: chart.teams.map(t => ({ ...t, units: t.units.map(e => ({ ...e, ...(e.name === "--" ? SPEC_OPS_ENTRIES[e.slug] : MOVED_ENTRIES[e.slug]) })) })),
+    };
+}
+
 /**
  * Lookup over the ARMY JSON. Always looks up by id, never by array position:
  * option ids have gaps and some units skip profile group ids.
@@ -58,10 +92,15 @@ export class ArmyData {
     readonly fireteamChart: JsonFireteamChart | undefined;
 
     constructor(unitFiles: JsonUnitFile[], metadata?: JsonMetadata) {
-        this.fireteamChart = unitFiles[0]?.fireteamChart;
+        this.fireteamChart = fixChart(unitFiles[0]?.fireteamChart);
+        for (const w of UNNAMED_WEAPONS) this.weapons.set(w.id, w.name);
         for (const f of unitFiles) {
             for (const u of f.units) this.units.set(u.id, u);
             for (const e of f.filters?.extras ?? []) this.extras.set(e.id, extraLabel(e));
+            // Names from the unit files first; metadata below replaces them wherever it has the id.
+            for (const w of f.filters?.weapons ?? []) this.weapons.set(w.id, w.name);
+            for (const s of f.filters?.skills ?? []) this.skills.set(s.id, s.name);
+            for (const e of f.filters?.equip ?? []) this.equips.set(e.id, e.name);
         }
         for (const w of metadata?.weapons ?? []) {
             this.weapons.set(w.id, w.name);
@@ -76,44 +115,37 @@ export class ArmyData {
     faction(slug: string): JsonFaction | undefined { return this.factionsBySlug.get(slug); }
     unit(id: number): JsonUnit | undefined { return this.units.get(id); }
 
-    /**
-     * Readable text for one customisation from the army code, e.g. "ARM +1", "WIP +1",
-     * "Albedo (-3)", "E/Marat". Shapes seen so far: {type:"stat",stat,q}, {type:"equip",id,extra?},
-     * {type:"weapon",id,extra?}. Anything else falls back to its JSON so nothing is silently lost.
-     */
-    describeCustomization(c: unknown): string {
-        const o = c as { type?: string; stat?: string; q?: number; id?: number; extra?: number[] };
-        const extra = (o?.extra ?? []).map(x => this.extras.get(x) ?? String(x)).join(", ");
-        const withExtra = (name: string) => (extra ? `${name} (${extra})` : name);
-        if (o?.type === "stat" && o.stat !== undefined && typeof o.q === "number") {
-            return `${o.stat.toUpperCase()} ${o.q >= 0 ? "+" : ""}${o.q}`;
-        }
-        if (o?.type === "equip" && o.id !== undefined) return withExtra(this.equips.get(o.id) ?? `Equipment ${o.id}`);
-        if (o?.type === "weapon" && o.id !== undefined) return withExtra(this.weapons.get(o.id) ?? `Weapon ${o.id}`);
-        return JSON.stringify(c);
+    /** "Name (extra, extra)", with "x2" when q > 1. */
+    private itemName(key: keyof JsonLoadout, it: JsonItem): string {
+        const [lookup, fallback] = key === "weapons" ? [this.weapons, "Weapon"] as const
+            : key === "skills" ? [this.skills, "Skill"] as const : [this.equips, "Equipment"] as const;
+        const extra = (it.extra ?? []).map(x => this.extras.get(x) ?? String(x)).join(", ");
+        return `${lookup.get(it.id) ?? `${fallback} ${it.id}`}${extra ? ` (${extra})` : ""}${(it.q ?? 1) > 1 ? ` x${it.q}` : ""}`;
     }
 
     /**
-     * Readable weapon, skill and equipment names for one model: its profile's items, then its option's.
-     * Uses the group's first profile. Each item reads like "Name (extra, extra)", with "x2" when q > 1.
+     * Readable weapon, skill and equipment names for one model: its profile's items, then its option's,
+     * then its Spec Ops picks. Uses the group's first profile. `added` names the ones that were picked.
      */
-    loadout(entry: ResolvedEntry): { weapons: string[]; skills: string[]; equipment: string[]; disposables: Disposable[] } {
+    loadout(entry: ResolvedEntry, picks: JsonLoadout = {}) {
         const profile = entry.group.profiles[0];
-        const names = (lookup: Map<number, string>, fallback: string, items: JsonItem[]) => items.map(it => {
-            const name = lookup.get(it.id) ?? `${fallback} ${it.id}`;
-            const extra = (it.extra ?? []).map(x => this.extras.get(x) ?? String(x)).join(", ");
-            return `${name}${extra ? ` (${extra})` : ""}${(it.q ?? 1) > 1 ? ` x${it.q}` : ""}`;
+        // Some options list blank items ({}), e.g. John Hawkwood's weapons; leave those out.
+        const own = (key: keyof JsonLoadout) =>
+            [...(profile?.[key] ?? []), ...(entry.option[key] ?? [])].filter(it => it.id !== undefined);
+        const picked = (key: keyof JsonLoadout) => (picks[key] ?? []).map(it => this.itemName(key, it));
+        const names = (key: keyof JsonLoadout) => {
+            const list = own(key).map(it => this.itemName(key, it));
+            // A pick the model already has isn't listed twice.
+            return [...list, ...picked(key).filter(n => !list.includes(n))];
+        };
+        // One tracker per Disposable weapon (the same weapon listed twice is still one).
+        const disposables: Disposable[] = [...new Set([...own("weapons"), ...(picks.weapons ?? [])].map(w => w.id))].flatMap(id => {
+            const d = this.disposable.get(id);
+            return d ? [{ name: this.weapons.get(id) ?? `Weapon ${id}`, ...d }] : [];
         });
-        const both = (key: keyof JsonLoadout) => [...(profile?.[key] ?? []), ...(entry.option[key] ?? [])];
         return {
-            weapons: names(this.weapons, "Weapon", both("weapons")),
-            skills: names(this.skills, "Skill", both("skills")),
-            equipment: names(this.equips, "Equipment", both("equip")),
-            // One tracker per Disposable weapon (the same weapon listed twice is still one).
-            disposables: [...new Set(both("weapons").map(w => w.id))].flatMap(id => {
-                const d = this.disposable.get(id);
-                return d ? [{ name: this.weapons.get(id) ?? `Weapon ${id}`, ...d }] : [];
-            }),
+            weapons: names("weapons"), skills: names("skills"), equipment: names("equip"), disposables,
+            added: { weapons: picked("weapons"), skills: picked("skills"), equipment: picked("equip") },
         };
     }
 

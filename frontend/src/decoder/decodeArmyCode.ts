@@ -3,6 +3,7 @@ import { parseArmyCode } from "./armyCode";
 import { ArmyData, parseSwc, isLieutenantOption } from "../data/armyData";
 import type { ResolvedEntry } from "../data/armyData";
 import { profileStats } from "../data/stats";
+import { applyStatPicks, ordersWithPicks, sortPicks } from "../data/specOps";
 
 /** Raw parse, then resolve ids against the game data, then map to the app's Army model. */
 export function decodeArmyCode(code: string, data: ArmyData): Army {
@@ -20,14 +21,23 @@ export function decodeArmyCode(code: string, data: ArmyData): Army {
     }
     const push = ({ name, combatGroup, points, swc, isLieutenant = false, reinforcement, customizations = [], entry, includedWith }: Model): string => {
         const id = `u${++n}`;
+        const picks = sortPicks(customizations);
+        const profile = entry?.group.profiles[0];
+        const { added, ...loadout } = entry ? data.loadout(entry, picks.items)
+            : { weapons: [], skills: [], equipment: [], disposables: [], added: undefined };
+        const baseStats = profileStats(profile);
+        const stats = profileStats(profile && applyStatPicks(profile, picks.stats));
+        const changedStats = stats && baseStats
+            ? (Object.keys(stats) as (keyof typeof stats)[]).filter(k => String(stats[k]) !== String(baseStats[k])) : [];
         units.push({
             id, name, combatGroup, points, swc,
             unconscious: false, ordersSpent: 0, isLieutenant, reinforcement, customizations,
-            customizationLabels: customizations.map(c => data.describeCustomization(c)),
-            ...(entry ? data.loadout(entry) : { weapons: [], skills: [], equipment: [], disposables: [] }),
+            customizationLabels: picks.unknown,
+            ...loadout,
+            specOps: customizations.length && added ? { ...added, stats: changedStats } : undefined,
             slug: entry?.unit.slug, profileName: entry?.group.profiles[0]?.name, included: !!includedWith, includedWith,
-            orders: (entry?.option.orders ?? []).map(o => ({ type: o.type, total: o.total })),
-            stats: profileStats(entry?.group.profiles[0]),
+            orders: ordersWithPicks(entry?.option.orders ?? [], picks).map(o => ({ type: o.type, total: o.total })),
+            stats,
             logo: entry?.group.profiles[0]?.logo,
         });
         totalPoints += points;

@@ -34,8 +34,10 @@ export function keywordsOf(unit: Unit, entries: JsonFireteamEntry[]): Set<string
  * The purity level, 1 to 5: the most members that share one keyword (see keywordsOf). Three
  * Varangians and Ioann Bann (Varangian) with a Jackboot is level 4. The chart entries come from the
  * team it was identified as, plus the Wildcards; with no chart, members are compared by unit name.
+ * A Team-Ops fireteam is always pure, though its three models have different names.
  */
 export function purityLevel(members: Unit[], chart?: JsonFireteamChart, teamName?: string): number {
+    if (members.length > 0 && members.every(hasTeamOps)) return Math.min(5, members.length);
     const team = chart?.teams.find(t => t.name === teamName);
     const entries = [...(team?.units ?? []), ...(chart?.teams.filter(isWildcardTeam).flatMap(t => t.units) ?? [])];
     const counts = new Map<string, number>();
@@ -73,7 +75,24 @@ export interface FireteamCheck {
     notes: string[];
     /** Every chart team and type these models form, best first (for filling the army's slots). */
     options?: { teamName: string; type: FireteamType; obs: string }[];
+    /** Set when it's on top of the army's fireteam limits (Team-Ops). */
+    additional?: boolean;
 }
+
+/**
+ * Team-Ops: the Spec-Ops, Heavy Spec-Ops and SpecBot deploy together "as an additional Fireteam Haris".
+ * The fireteam charts don't list it, so it's recognised by the skill all three have.
+ * Source: https://infinityuniverse.com/en/hyperthermal
+ */
+const TEAM_OPS = "Team-Ops";
+const hasTeamOps = (u: Unit) => (u.skills ?? []).some(s => /^Infinity Team-Ops\b/i.test(s));
+/** Peripherals can't be in a fireteam (https://infinitythewiki.com/Fireteams_Module). Team-Ops SpecBots don't have this skill. */
+const isPeripheral = (u: Unit) => (u.skills ?? []).some(s => /^Peripheral\b/i.test(s))
+    // The Treitak Spec-Ops' Asklad is one too, but the ARMY data leaves the skill off it.
+    || (u.profileName === "ASKLAD CREATURE" && !hasTeamOps(u));
+/** One of each of the three Team-Ops models. */
+const isTeamOpsTrio = (members: Unit[]) =>
+    members.length === 3 && members.every(hasTeamOps) && new Set(members.map(m => m.profileName)).size === 3;
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
 const isWildcardTeam = (t: JsonFireteamTeam) => /wildcard/i.test(t.name) || t.type.length === 0;
@@ -85,7 +104,7 @@ const allowsWildcards = (t: JsonFireteamTeam) => !/no wildcards/i.test(t.obs);
  * An entry whose comment starts with "FTO" only accepts the unit's FTO options.
  */
 export function matchEntry(entries: JsonFireteamEntry[], unit: Unit): JsonFireteamEntry | undefined {
-    let candidates = entries.filter(e => e.slug === unit.slug);
+    let candidates = entries.filter(e => e.slug === unit.slug && (!e.onlyProfile || e.onlyProfile === unit.profileName));
     if (candidates.length > 1) {
         const names = [unit.name, unit.profileName ?? ""].map(norm);
         const exact = candidates.filter(e => names.includes(norm(e.name)));
@@ -142,7 +161,8 @@ export function checkFireteam(chart: JsonFireteamChart | undefined, fireteam: Fi
     const result: FireteamCheck = { valid: false, alternatives: [], problems: [], notes: [] };
     const basic = result.problems;
 
-    if (!chart || chart.teams.length === 0) {
+    const teamOps = members.length > 0 && members.every(hasTeamOps);
+    if (!teamOps && (!chart || chart.teams.length === 0)) {
         basic.push("This army has no fireteams");
         return result;
     }
@@ -159,8 +179,23 @@ export function checkFireteam(chart: JsonFireteamChart | undefined, fireteam: Fi
     }
     for (const m of members) {
         if (m.included) basic.push(`${m.name} comes with another model and can't join on its own`);
+        else if (isPeripheral(m)) basic.push(`${m.name} is a Peripheral and can't be in a fireteam`);
     }
     if (basic.length) return result;
+
+    if (teamOps) {
+        result.teamName = TEAM_OPS;
+        result.type = "HARIS";
+        if (isTeamOpsTrio(members) && (fireteam.type === "AUTO" || fireteam.type === "HARIS")) {
+            result.valid = true;
+            result.additional = true;
+            result.notes.push("Team-Ops: an additional Haris, on top of the army's fireteam limits.");
+        } else {
+            basic.push("A Team-Ops fireteam is a Haris of the Spec-Ops, the Heavy Spec-Ops and the SpecBot");
+        }
+        return result;
+    }
+    if (!chart) return result;
 
     const wildcards = chart.teams.filter(isWildcardTeam).flatMap(t => t.units);
     const teams = chart.teams.filter(t => !isWildcardTeam(t));
@@ -211,11 +246,11 @@ export function checkFireteams(chart: JsonFireteamChart | undefined, fireteams: 
     const free = (type: FireteamType) => (used.get(type) ?? 0) < (chart.spec[type] ?? 0);
     for (const ft of fireteams) {
         const c = checks.get(ft.id)!;
-        if (ft.type !== "AUTO" && c.valid && c.type) take(c.type);
+        if (ft.type !== "AUTO" && c.valid && c.type && !c.additional) take(c.type);
     }
     for (const ft of fireteams) {
         const c = checks.get(ft.id)!;
-        if (ft.type !== "AUTO" || !c.valid || !c.type) continue;
+        if (ft.type !== "AUTO" || !c.valid || !c.type || c.additional) continue;
         const options = c.options ?? [];
         const pick = options.find(o => free(o.type));
         if (!pick || (pick.teamName === c.teamName && pick.type === c.type)) {
@@ -243,7 +278,7 @@ export function checkArmyLimits(chart: JsonFireteamChart | undefined, checks: Fi
     if (!chart) return [];
     const problems: string[] = [];
     for (const type of FIRETEAM_TYPES) {
-        const n = checks.filter(c => c.valid && c.type === type).length;
+        const n = checks.filter(c => c.valid && c.type === type && !c.additional).length;
         const limit = chart.spec[type] ?? 0;
         if (limit < 256 && n > limit) {
             problems.push(`This army can field ${limit === 0 ? "no" : `at most ${limit}`} ${TYPE_LABEL[type]} fireteam${limit === 1 ? "" : "s"} (has ${n})`);

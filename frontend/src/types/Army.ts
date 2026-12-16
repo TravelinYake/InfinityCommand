@@ -31,7 +31,10 @@ export interface Unit {
     isLieutenant?: boolean;
     reinforcement?: boolean;
     customizations?: unknown[];
+    /** Spec Ops picks this app couldn't read. The rest are already in the loadout, stats and orders. */
     customizationLabels?: string[];
+    /** What Spec Ops picks added or changed (already included in the loadout and stats), shown in green. */
+    specOps?: { weapons: string[]; skills: string[]; equipment: string[]; stats: (keyof UnitStats)[] };
 
     /** The unit's logo (an image address from the army data). */
     logo?: string;
