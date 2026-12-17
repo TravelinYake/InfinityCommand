@@ -1,4 +1,5 @@
 import type { UnitStats } from "../data/stats";
+import type { WeaponProfile } from "../data/weaponRanges";
 
 export interface ArmyOption {
     id: number;
@@ -39,6 +40,8 @@ export interface Unit {
     /** The unit's logo (an image address from the army data). */
     logo?: string;
     weapons?: string[];
+    /** The same weapons with their range bands, for the range pop-up. */
+    weaponProfiles?: WeaponProfile[];
     skills?: string[];
     equipment?: string[];
     /** Weapons with limited uses (Disposable), tracked during a game. */

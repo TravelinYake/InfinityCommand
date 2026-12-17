@@ -1,4 +1,6 @@
 import type { JsonStats } from "./stats";
+import { weaponProfiles } from "./weaponRanges";
+import type { JsonWeapon } from "./weaponRanges";
 /** Minimal shapes for the parts of the ARMY JSON this app reads. */
 export interface JsonInclude { q: number; group: number; option: number }
 export interface JsonOrder { type: string; list: number; total: number }
@@ -39,7 +41,8 @@ export interface Disposable { name: string; uses: number; reloadable: boolean }
 
 export interface JsonMetadata {
     factions: JsonFaction[];
-    weapons?: { id: number; name: string; properties?: string[] }[];
+    weapons?: JsonWeapon[];
+    ammunitions?: JsonNamed[];
     equips?: { id: number; name: string }[];
     skills?: { id: number; name: string }[];
 }
@@ -83,6 +86,9 @@ export class ArmyData {
     private units = new Map<number, JsonUnit>();
     private factionsBySlug = new Map<string, JsonFaction>();
     private weapons = new Map<number, string>();
+    /** Full weapon entries (range bands, Burst...), one per mode. */
+    private weaponModes = new Map<number, JsonWeapon[]>();
+    private ammo = new Map<number, string>();
     /** Disposable weapons: id → uses, and whether it can be reloaded (not "Non-Reloadable"). */
     private disposable = new Map<number, { uses: number; reloadable: boolean }>();
     private equips = new Map<number, string>();
@@ -103,10 +109,14 @@ export class ArmyData {
             for (const e of f.filters?.equip ?? []) this.equips.set(e.id, e.name);
         }
         for (const w of metadata?.weapons ?? []) {
+            // The list also has some equipment and skills, whose ids clash (111 is both Plasma Carbine and Deployable Repeater).
+            if (w.type && w.type !== "WEAPON") continue;
             this.weapons.set(w.id, w.name);
+            this.weaponModes.set(w.id, [...(this.weaponModes.get(w.id) ?? []), w]);
             const uses = (w.properties ?? []).map(p => /^Disposable \((\d+)\)/.exec(p)?.[1]).find(Boolean);
             if (uses) this.disposable.set(w.id, { uses: Number(uses), reloadable: !(w.properties ?? []).includes("Non-Reloadable") });
         }
+        for (const a of metadata?.ammunitions ?? []) this.ammo.set(a.id, a.name);
         for (const e of metadata?.equips ?? []) this.equips.set(e.id, e.name);
         for (const s of metadata?.skills ?? []) this.skills.set(s.id, s.name);
         for (const f of metadata?.factions ?? []) this.factionsBySlug.set(f.slug, f);
@@ -143,7 +153,10 @@ export class ArmyData {
             const d = this.disposable.get(id);
             return d ? [{ name: this.weapons.get(id) ?? `Weapon ${id}`, ...d }] : [];
         });
+        // Once each, though a profile and its option can both list the same weapon.
+        const ranged = new Map([...own("weapons"), ...(picks.weapons ?? [])].map(it => [this.itemName("weapons", { ...it, q: 1 }), it]));
         return {
+            weaponProfiles: [...ranged].flatMap(([name, it]) => weaponProfiles(it, name, this.weaponModes, this.ammo)),
             weapons: names("weapons"), skills: names("skills"), equipment: names("equip"), disposables,
             added: { weapons: picked("weapons"), skills: picked("skills"), equipment: picked("equip") },
         };

@@ -1,3 +1,5 @@
+import { useCallback, useRef, useState } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { fireteamBonus } from "../fireteams/bonuses";
 import type { Unit } from "../types/Army";
 import "./UnitCard.css";
@@ -6,6 +8,7 @@ import { BURNABLE, ORDER_LABEL, PERSONAL_ORDER_TYPES, describeTally } from "../p
 import type { MemberOrderStats, OrderSource, OrderType, TokenCount } from "../play/orders";
 
 import { StateMenu } from "./StateMenu";
+import { WeaponRangesDialog } from "./WeaponRangesDialog";
 import { activeStates, isDown } from "../play/states";
 import type { TrooperState } from "../play/states";
 import { ARO_LABEL, ARO_TYPES, describeAros } from "../play/aros";
@@ -90,8 +93,8 @@ function AroControls({ aro, canAct }: { aro: NonNullable<PlayControls["aro"]>; c
     );
 }
 
-function Row({ label, items, picked = [], bonus = [], bonusTitle }: {
-    label: string; items?: string[]; /** Items from Spec Ops picks, shown in green. */ picked?: string[]; bonus?: string[]; bonusTitle?: string;
+function Row({ label, items, picked = [], bonus = [], bonusTitle, children }: {
+    label: string; items?: string[]; /** Items from Spec Ops picks, shown in green. */ picked?: string[]; bonus?: string[]; bonusTitle?: string; /** Shown after the items. */ children?: ReactNode;
 }) {
     const own = items ?? [];
     // A bonus the model already has on its own isn't repeated.
@@ -114,6 +117,7 @@ function Row({ label, items, picked = [], bonus = [], bonusTitle }: {
                     <span className="unit-card__bonus" title={bonusTitle}>{b}</span>
                 </span>
             ))}
+            {children}
         </div>
     );
 }
@@ -261,10 +265,23 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
     const bonus = fireteamLevel ? fireteamBonus(fireteamLevel) : undefined;
     const bonusTitle = fireteamLevel ? `Fireteam bonus (Purity ${fireteamLevel})` : "";
     const down = !!play && isDown(unit);
+    const [showRanges, setShowRanges] = useState(false);
+    const closeRanges = useCallback(() => setShowRanges(false), []);
+    const pressedAt = useRef({ x: 0, y: 0 });
+    /** Tapping the card opens its weapon ranges, unless it was a drag or on one of the card's controls. */
+    const onCardClick = (e: MouseEvent) => {
+        if (Math.hypot(e.clientX - pressedAt.current.x, e.clientY - pressedAt.current.y) > 5) return;
+        if ((e.target as Element).closest("button, input, select, textarea, label, a, [role=menu], .unit-card__orders, .kill-tracker, .disposables")) return;
+        setShowRanges(true);
+    };
     // The deception states (Camouflaged, Holoecho...) show as labels by the name instead.
     const states = play ? activeStates(unit).filter(s => !(DECEPTION_STATES as readonly string[]).includes(s.key)) : [];
     return (
-        <div className={`unit-card${down ? " unit-card--down" : ""}${play ? DECEPTION_STATES.filter(k => unit[k]).map(k => ` unit-card--${k}`).join("") : ""}`}>
+        <div className={`unit-card${down ? " unit-card--down" : ""}${play ? DECEPTION_STATES.filter(k => unit[k]).map(k => ` unit-card--${k}`).join("") : ""}`}
+            onPointerDown={e => { pressedAt.current = { x: e.clientX, y: e.clientY }; }}
+            onClick={onCardClick}
+        >
+            {showRanges && <WeaponRangesDialog unit={unit} onClose={closeRanges} />}
             <div className="unit-card__main">
                 <div className="unit-card__header">
                     <span className="unit-card__name">
@@ -349,7 +366,9 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                     </div>
                 )}
 
-                <Row label="Weapons" items={unit.weapons} picked={unit.specOps?.weapons} />
+                <Row label="Weapons" items={unit.weapons} picked={unit.specOps?.weapons}>
+                    <button type="button" className="unit-card__ranges" onClick={() => setShowRanges(true)} title="Show weapon range bands">Ranges</button>
+                </Row>
                 <Row label="Skills" items={unit.skills} picked={unit.specOps?.skills} bonus={bonus?.skills} bonusTitle={bonusTitle} />
                 <Row label="Equipment" items={unit.equipment} picked={unit.specOps?.equipment} />
                 <Row label="Spec Ops" items={unit.customizationLabels} />
