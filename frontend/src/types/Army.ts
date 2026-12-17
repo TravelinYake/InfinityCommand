@@ -1,6 +1,15 @@
 import type { UnitStats } from "../data/stats";
 import type { WeaponProfile } from "../data/weaponRanges";
 
+/** What a TacBall item adds to a trooper. */
+export interface Gear {
+    weapons: string[];
+    skills: string[];
+    equipment: string[];
+    disposables: { name: string; uses: number; reloadable: boolean }[];
+    weaponProfiles: WeaponProfile[];
+}
+
 export interface ArmyOption {
     id: number;
 
@@ -46,6 +55,11 @@ export interface Unit {
     equipment?: string[];
     /** Weapons with limited uses (Disposable), tracked during a game. */
     disposables?: { name: string; uses: number; reloadable: boolean }[];
+
+    /** Team-Ops: the items the TacBall can bring. */
+    tacBall?: { label: string; gear: Gear }[];
+    /** Set while the trooper has TacBall items: its gear without them. */
+    ownGear?: Pick<Unit, "weapons" | "skills" | "equipment" | "disposables" | "weaponProfiles" | "specOps">;
 
     /** The unit's slug in the ARMY data, used to match fireteam charts. */
     slug?: string;

@@ -13,6 +13,7 @@ export type GameEvent = {
     | { kind: "score"; side: "mine" | "opponent"; delta: number; total: number }
     | { kind: "tokens"; delta: number; total: number }
     | { kind: "phase"; from: Phase; to: Phase }
+    | { kind: "tacBall"; unitId: string; item: string; on: boolean }
 );
 
 /** An event before it gets its id, turn and time. */
@@ -20,7 +21,8 @@ export type NewEvent =
     | { kind: "state"; unitId: string; state: TrooperState; on: boolean }
     | { kind: "score"; side: "mine" | "opponent"; delta: number; total: number }
     | { kind: "tokens"; delta: number; total: number }
-    | { kind: "phase"; from: Phase; to: Phase };
+    | { kind: "phase"; from: Phase; to: Phase }
+    | { kind: "tacBall"; unitId: string; item: string; on: boolean };
 
 /**
  * Add an event. A score or Command Token change straight after another of the same kind (nothing
@@ -58,6 +60,8 @@ export function describeEvent(ev: GameEvent, name: (unitId: string) => string): 
             const pts = `${n} point${n === 1 ? "" : "s"}`;
             return ev.delta > 0 ? `${who} scored ${pts} (now ${ev.total})` : `${who} lost ${pts} (now ${ev.total})`;
         }
+        case "tacBall":
+            return ev.on ? `${name(ev.unitId)} got ${ev.item} from the TacBall` : `${name(ev.unitId)} no longer has ${ev.item} from the TacBall`;
         case "phase":
             return ev.to === "reactive" ? "Switched to the Reactive turn" : "Switched to the Active turn";
         case "tokens": {

@@ -39,6 +39,9 @@ import type { OrderLogEntry, OrderSource } from "./play/orders";
 import { AroLog, OrderLog } from "./components/OrderLog";
 import { appointLieutenant, eligibleLieutenants } from "./play/lieutenant";
 import { NewLieutenantDialog } from "./components/NewLieutenantDialog";
+import { TacBallDialog } from "./components/TacBallDialog";
+import { TACBALL_TURN, applyTacBall } from "./play/tacBall";
+import type { TacBallPick } from "./play/tacBall";
 import { CoordinatedOrderDialog } from "./components/CoordinatedOrderDialog";
 import { activeChainOfCommand, chainOfCommandCandidates, lieutenantDown, lieutenantOf, lossOfLieutenant, lossOfLieutenantIrregulars, promoteChainOfCommand, restoreLieutenant } from "./play/lieutenant";
 import { applyGroupMoves, groupMovesOf, moveToGroup, revertGroupMoves } from "./play/groupMoves";
@@ -112,13 +115,18 @@ function inspectArmyCode(code: string) {
 }
 function App() {
     const [armyText, setArmyText] = useState("");
-    const [army, setArmy] = useState<Army | null>(null);
+    /** The imported list. Use `army` below, which has this game's TacBall item too. */
+    const [listArmy, setArmy] = useState<Army | null>(null);
     const [metadata, setMetadata] = useState<JsonMetadata | null>(null);
     const [importing, setImporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [armyData, setArmyData] = useState<ArmyData | null>(null);
     const [fireteams, setFireteams] = useState<NumberedFireteam[]>([]);
     const [game, setGame] = useState<GameState | null>(null);
+    const tacBall = game?.tacBall;
+    const army = useMemo(() => listArmy && applyTacBall(listArmy, tacBall), [listArmy, tacBall]);
+    /** The trooper whose TacBall button was pressed, while the dialog is open. */
+    const [tacBallCaller, setTacBallCaller] = useState<string | null>(null);
     /** True while the game setup form is open. */
     const [settingUp, setSettingUp] = useState(false);
     /** Which tab is showing. */
@@ -295,6 +303,18 @@ function App() {
     const reloadAmmo = (unitId: string, weapon: string) => {
         const d = army?.units.find(u => u.id === unitId)?.disposables?.find(x => x.name === weapon);
         if (d?.reloadable) setAmmo(unitId, weapon, () => 0);
+    };
+    /** Set (or remove) the TacBall's item, logging the change. Only in its turn. */
+    const saveTacBall = (pick?: TacBallPick) => {
+        setTacBallCaller(null);
+        setGame(g => {
+            const had = g?.tacBall;
+            if (!g || g.turn !== TACBALL_TURN || (had?.item === pick?.item && had?.unitId === pick?.unitId)) return g;
+            let next: GameState = { ...g, tacBall: pick };
+            if (had) next = withEvent(next, { kind: "tacBall", ...had, on: false });
+            if (pick) next = withEvent(next, { kind: "tacBall", ...pick, on: true });
+            return next;
+        });
     };
     /** Which Chain of Command trooper takes over if the Lieutenant is down. */
     const setSuccessor = (id: string) => setGame(g => g && { ...g, successorId: id });
@@ -821,6 +841,17 @@ function App() {
                 />
             )}
 
+            {game && army && army.units.filter(u => u.id === tacBallCaller).map(caller => (
+                <TacBallDialog
+                    key={caller.id}
+                    units={army.units}
+                    caller={caller}
+                    pick={game.tacBall}
+                    onSave={saveTacBall}
+                    onCancel={() => setTacBallCaller(null)}
+                />
+            ))}
+
             {game && army && appointing && (
                 <NewLieutenantDialog
                     candidates={eligibleLieutenants(army.units)}
@@ -908,6 +939,7 @@ function App() {
                         onStateChange: setTrooperState,
                         kills: { of: unitId => game.kills?.[unitId] ?? 0, onChange: changeKills },
                         ammo: { spent: (unitId, weapon) => game.ammo?.[unitId]?.[weapon] ?? 0, onUse: useAmmo, onReload: reloadAmmo },
+                        tacBall: { turn: game.turn, item: game.tacBall?.item, onOpen: setTacBallCaller },
                         reactive: game.phase === "reactive" ? {
                             stats: unitId => ({ turn: aroTurn[unitId] ?? emptyAroTally(), game: aroGame[unitId] ?? emptyAroTally() }),
                             onAro: declareAro,

@@ -23,7 +23,7 @@ function ModeLine({ mode }: { mode: WeaponMode }) {
 
 const Title = ({ weapon, picked }: { weapon: WeaponProfile; picked: boolean }) => (
     <>
-        <span className={`ranges__name${picked ? " ranges__name--picked" : ""}`} title={picked ? "Spec Ops upgrade" : undefined}>{weapon.name}</span>
+        <span className={`ranges__name${picked ? " ranges__name--picked" : ""}`} title={picked ? "Spec Ops upgrade or TacBall item" : undefined}>{weapon.name}</span>
         {weapon.modes.map((m, i) => <ModeLine key={i} mode={m} />)}
     </>
 );

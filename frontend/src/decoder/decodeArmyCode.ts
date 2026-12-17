@@ -35,6 +35,7 @@ export function decodeArmyCode(code: string, data: ArmyData): Army {
             customizationLabels: picks.unknown,
             ...loadout,
             specOps: customizations.length && added ? { ...added, stats: changedStats } : undefined,
+            tacBall: entry && data.tacBall(entry),
             slug: entry?.unit.slug, profileName: entry?.group.profiles[0]?.name, included: !!includedWith, includedWith,
             orders: ordersWithPicks(entry?.option.orders ?? [], picks).map(o => ({ type: o.type, total: o.total })),
             stats,

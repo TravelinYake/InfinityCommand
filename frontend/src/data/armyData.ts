@@ -1,4 +1,6 @@
 import type { JsonStats } from "./stats";
+import type { Gear } from "../types/Army";
+import { sortPicks } from "./specOps";
 import { weaponProfiles } from "./weaponRanges";
 import type { JsonWeapon } from "./weaponRanges";
 /** Minimal shapes for the parts of the ARMY JSON this app reads. */
@@ -13,7 +15,11 @@ export interface JsonOption extends JsonLoadout {
 }
 export interface JsonProfile extends JsonLoadout, JsonStats { id: number; name: string; logo?: string }
 export interface JsonProfileGroup { id: number; isc: string; profiles: JsonProfile[]; options: JsonOption[] }
-export interface JsonUnit { id: number; idArmy: number; name: string; isc: string; slug: string; profileGroups: JsonProfileGroup[] }
+export interface JsonUnit {
+    id: number; idArmy: number; name: string; isc: string; slug: string; profileGroups: JsonProfileGroup[];
+    /** Spec Ops and Team-Ops: what their upgrades (`table`) and SpecBall or TacBall (`specball`) can be. */
+    spectables?: Record<string, { items?: { attrs: unknown[] }[] } | undefined>;
+}
 /** `reinforcements` is the id of the faction's reinforcement file (202.json -> 299). */
 export interface JsonUnitFile {
     units: JsonUnit[]; reinforcements?: number; filters?: JsonFilters; fireteamChart?: JsonFireteamChart;
@@ -52,6 +58,9 @@ export interface ResolvedEntry {
     group: JsonProfileGroup;
     option: JsonOption;
 }
+
+/** The "Infinity Team-Ops" skill. */
+const TEAM_OPS_SKILL = 282;
 
 /** Weapons that metadata.json and some of the faction files using them leave unnamed (e.g. Monstruckers in 101.json). */
 const UNNAMED_WEAPONS: JsonNamed[] = [{ id: 219, name: "Armed Turret (AP Rifle)" }];
@@ -149,9 +158,13 @@ export class ArmyData {
             return [...list, ...picked(key).filter(n => !list.includes(n))];
         };
         // One tracker per Disposable weapon (the same weapon listed twice is still one).
-        const disposables: Disposable[] = [...new Set([...own("weapons"), ...(picks.weapons ?? [])].map(w => w.id))].flatMap(id => {
+        const allWeapons = [...own("weapons"), ...(picks.weapons ?? [])];
+        const disposables: Disposable[] = [...new Set(allWeapons.map(w => w.id))].flatMap(id => {
             const d = this.disposable.get(id);
-            return d ? [{ name: this.weapons.get(id) ?? `Weapon ${id}`, ...d }] : [];
+            if (!d) return [];
+            // A variant can change the uses, e.g. WildParrot (Disposable(2)).
+            const variant = allWeapons.filter(w => w.id === id).map(w => /Disposable ?\((\d+)\)/.exec(this.itemName("weapons", w))?.[1]).find(Boolean);
+            return [{ name: this.weapons.get(id) ?? `Weapon ${id}`, ...d, ...(variant && { uses: Number(variant) }) }];
         });
         // Once each, though a profile and its option can both list the same weapon.
         const ranged = new Map([...own("weapons"), ...(picks.weapons ?? [])].map(it => [this.itemName("weapons", { ...it, q: 1 }), it]));
@@ -160,6 +173,16 @@ export class ArmyData {
             weapons: names("weapons"), skills: names("skills"), equipment: names("equip"), disposables,
             added: { weapons: picked("weapons"), skills: picked("skills"), equipment: picked("equip") },
         };
+    }
+
+    /** The items a Team-Ops trooper's TacBall can bring; undefined for anyone else. */
+    tacBall(entry: ResolvedEntry): { label: string; gear: Gear }[] | undefined {
+        if (!entry.group.profiles[0]?.skills?.some(s => s.id === TEAM_OPS_SKILL)) return undefined;
+        return entry.unit.spectables?.specball?.items?.map(({ attrs }) => {
+            const bare = { ...entry, group: { ...entry.group, profiles: [] }, option: { ...entry.option, weapons: [], skills: [], equip: [] } };
+            const { added, ...gear } = this.loadout(bare, sortPicks(attrs).items);
+            return { label: [...added.weapons, ...added.skills, ...added.equipment].join(" + "), gear };
+        });
     }
 
     resolve(unitId: number, profileGroupId: number, optionId: number): ResolvedEntry | undefined {

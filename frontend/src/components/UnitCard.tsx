@@ -11,6 +11,7 @@ import { StateMenu } from "./StateMenu";
 import { WeaponRangesDialog } from "./WeaponRangesDialog";
 import { activeStates, isDown } from "../play/states";
 import type { TrooperState } from "../play/states";
+import { TACBALL_TURN } from "../play/tacBall";
 import { ARO_LABEL, ARO_TYPES, describeAros } from "../play/aros";
 import type { AroTally, AroType } from "../play/aros";
 
@@ -49,6 +50,8 @@ export interface PlayControls {
     kills: { count: number; onChange: (delta: number) => void };
     /** Disposable weapons: uses spent so far, using one, and reloading. */
     ammo: { spent: (weapon: string) => number; onUse: (weapon: string) => void; onReload: (weapon: string) => void };
+    /** Team-Ops: the TacBall, with the game turn and the item taken, if any. */
+    tacBall?: { turn: number; item?: string; onOpen: () => void };
     /** In Loss of Lieutenant: spend a Command Token to make this trooper Regular again this turn. */
     revert?: { disabled: boolean; title: string; onRevert: () => void };
     /** Set in the reactive turn: the card shows ARO buttons instead of orders. */
@@ -108,7 +111,7 @@ function Row({ label, items, picked = [], bonus = [], bonusTitle, children }: {
             {own.map((item, i) => (
                 <span key={i}>
                     {i > 0 ? ", " : ""}
-                    {picked.includes(item) ? <span className="unit-card__bonus" title="Spec Ops upgrade">{item}</span> : item}
+                    {picked.includes(item) ? <span className="unit-card__bonus" title="Spec Ops upgrade or TacBall item">{item}</span> : item}
                 </span>
             ))}
             {added.map((b, i) => (
@@ -363,6 +366,15 @@ export function UnitCard({ unit, play, attach, fireteamLevel }: { unit: Unit; pl
                                 {s.short}
                             </span>
                         ))}
+                    </div>
+                )}
+
+                {play?.tacBall && (
+                    <div className="unit-card__row">
+                        <button type="button" onClick={play.tacBall.onOpen} disabled={play.tacBall.turn !== TACBALL_TURN}
+                            title={`Once per game, in turn ${TACBALL_TURN} only: one extra item for your Team-Ops`}>
+                            TacBall{play.tacBall.item ? `: ${play.tacBall.item}` : play.tacBall.turn !== TACBALL_TURN ? ` (turn ${TACBALL_TURN} only)` : ""}
+                        </button>
                     </div>
                 )}
 

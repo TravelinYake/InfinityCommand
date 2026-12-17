@@ -45,6 +45,8 @@ export interface GroupPlay {
         onUse: (unitId: string, weapon: string) => void;
         onReload: (unitId: string, weapon: string) => void;
     };
+    /** The TacBall: the game turn, the item taken (if any), and opening its dialog for a Team-Ops trooper. */
+    tacBall: { turn: number; item?: string; onOpen: (unitId: string) => void };
     /** Which troopers have Irregular orders that can be made Regular, and doing it (costs a Command Token). */
     lol?: { canRevert: (unitId: string) => boolean; tokensLeft: number; onRevert: (unitId: string) => void };
     /** Set in the reactive turn: AROs per trooper, and declaring or taking them back. */
@@ -149,6 +151,7 @@ export function CombatGroupSection(props: Props) {
                 onUse: weapon => play.ammo.onUse(unit.id, weapon),
                 onReload: weapon => play.ammo.onReload(unit.id, weapon),
             },
+            tacBall: unit.tacBall?.length ? { ...play.tacBall, onOpen: () => play.tacBall.onOpen(unit.id) } : undefined,
             aro: play.reactive ? {
                 stats: play.reactive.stats(unit.id),
                 blocked: Object.fromEntries(ARO_TYPES.flatMap(t => {

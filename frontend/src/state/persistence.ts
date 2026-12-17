@@ -6,6 +6,7 @@ import type { OrderLogEntry, TurnOrders } from "../play/orders";
 import type { AroEntry, Phase } from "../play/aros";
 import type { GameSetup } from "../play/setup";
 import type { GameEvent } from "../play/events";
+import type { TacBallPick } from "../play/tacBall";
 
 /** Where the app's state lives in the browser. Bump the version if SavedState changes shape. */
 export const STORAGE_KEY = "infinity-command:state:v1";
@@ -46,6 +47,8 @@ export interface SavedGame {
     kills?: Record<string, number>;
     /** Disposable weapon uses spent: unit id → weapon name → uses spent. */
     ammo?: Record<string, Record<string, number>>;
+    /** The item the TacBall brought (once per game) and who has it. */
+    tacBall?: TacBallPick;
     commandTokens: number;
     orders: TurnOrders;
     log: OrderLogEntry[];
